@@ -13,8 +13,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
 .p{position:absolute;will-change:transform;user-select:none}
 .fall{top:-12vh;animation:fall linear forwards}
 .rise{bottom:-12vh;animation:rise linear forwards}
+.fly{left:-12vw;animation:fly linear forwards}
 @keyframes fall{to{transform:translateY(120vh) rotate(360deg)}}
 @keyframes rise{to{transform:translateY(-125vh) translateX(30px) rotate(20deg)}}
+@keyframes fly{to{transform:translateX(125vw)}}
 .hop{bottom:4vh;animation:hop .9s ease-in-out infinite alternate}
 @keyframes hop{from{transform:translateY(0) scaleY(.9)}to{transform:translateY(-22vh) scaleY(1.05) rotate(8deg)}}
 .orbit{left:50%;top:50%;width:0;height:0;animation:spin 18s linear infinite}
@@ -22,94 +24,181 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
 @keyframes spin{to{transform:rotate(360deg)}}
 .burst{animation:burst 1.6s ease-out forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
-main{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+main{position:relative;z-index:2;height:100%;overflow-y:auto;display:flex;padding:20px;text-align:center}
+main>div{margin:auto;width:100%;max-width:640px}
 h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,0,0,.4)}
 #t{display:flex;gap:clamp(8px,2.5vw,20px);flex-wrap:wrap;justify-content:center}
 .box{background:rgba(255,255,255,.16);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.3);border-radius:18px;padding:14px 10px;min-width:clamp(68px,19vw,110px)}
 .box b{display:block;font-size:clamp(30px,9vw,60px);font-variant-numeric:tabular-nums}
 .box small{font-size:clamp(11px,3vw,15px);opacity:.85}
-#sub{margin-top:22px;opacity:.9;font-size:clamp(14px,3.6vw,18px)}
+#msg{margin-top:24px;font-size:clamp(14px,3.6vw,18px);background:rgba(0,0,0,.18);border-radius:14px;padding:10px 16px;display:inline-block}
+#mus{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:5;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.2);backdrop-filter:blur(6px);font-size:22px;cursor:pointer}
 #bd{display:none}
-#bd h2{font-size:clamp(34px,10vw,84px);margin:0;line-height:1.1;animation:pop 1.2s cubic-bezier(.2,1.6,.4,1) both,glow 2s ease-in-out infinite alternate;text-shadow:0 4px 20px rgba(0,0,0,.35)}
-#bd p{font-size:clamp(16px,4vw,26px);margin-top:16px;animation:pop 1.2s .5s both}
+#bd h2{font-size:clamp(34px,10vw,76px);margin:0;line-height:1.1;animation:pop 1.2s cubic-bezier(.2,1.6,.4,1) both,glow 2s ease-in-out infinite alternate;text-shadow:0 4px 20px rgba(0,0,0,.35)}
+#bd.done h2{font-size:clamp(26px,7vw,48px)}
+#bd p{font-size:clamp(16px,4vw,24px);margin:14px 0 0;animation:pop 1.2s .5s both}
 @keyframes pop{from{transform:scale(0) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes glow{to{filter:drop-shadow(0 0 14px #ffd1f0)}}
+@keyframes glow{to{filter:drop-shadow(0 0 14px #fff)}}
+#cake{margin:26px auto 0;width:200px;animation:pop 1s 1s both}
+.candles{display:flex;justify-content:space-around;width:150px;margin:0 auto;height:56px;align-items:flex-end}
+.candle{width:10px;height:34px;border-radius:3px;position:relative;cursor:pointer;background:repeating-linear-gradient(45deg,#fff,#fff 6px,#ff6f9f 6px,#ff6f9f 12px)}
+.candle::before{content:"";position:absolute;inset:-26px -12px 0}
+.flame{position:absolute;left:50%;top:-20px;width:12px;height:20px;margin-left:-6px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(#fff 10%,#ffd23f 40%,#ff7a00 85%);box-shadow:0 0 14px #ffb347;animation:fl .25s infinite alternate}
+@keyframes fl{to{transform:scale(1.15,.9) translateX(1px)}}
+.candle.out .flame{display:none}
+.t1{width:150px;margin:0 auto;height:46px;background:linear-gradient(#fff 0 12px,#ff9ec4 12px);border-radius:10px 10px 0 0}
+.t2{width:200px;height:56px;background:linear-gradient(#fff 0 12px,#c98cff 12px);border-radius:10px 10px 8px 8px}
+#blow{margin-top:18px;font:inherit;font-size:17px;padding:10px 20px;border-radius:24px;border:0;background:#fff;color:#7a2a5c;cursor:pointer;animation:pop 1s 1.4s both}
+#hint{font-size:14px;opacity:.9;margin-top:10px}
+#letter{display:none;margin-top:22px;text-align:left;background:rgba(255,250,240,.94);color:#4a3040;border-radius:16px;padding:22px 24px;font:clamp(16px,4.2vw,20px)/1.6 Georgia,"Times New Roman",serif;white-space:pre-wrap;box-shadow:0 10px 40px rgba(0,0,0,.25);min-height:120px}
+#letter.on::after{content:"▍";animation:bl .8s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<main>
+<button id="mus" title="Музыка">🎵</button>
+<main><div>
   <div id="wait">
-    <h1 id="title">До дня рождения осталось</h1>
+    <h1>До дня рождения осталось</h1>
     <div id="t"></div>
+    <div id="msg"></div>
   </div>
-  <div id="bd"><h2 id="bdt">С днём рождения!</h2><p>Пусть всё задуманное сбывается 💖</p></div>
-</main>
+  <div id="bd">
+    <h2 id="bdt">С днём рождения!</h2>
+    <p id="bdp">Загадай желание и задуй свечи 🕯️</p>
+    <div id="cake">
+      <div class="candles"><div class="candle"><i class="flame"></i></div><div class="candle"><i class="flame"></i></div><div class="candle"><i class="flame"></i></div><div class="candle"><i class="flame"></i></div><div class="candle"><i class="flame"></i></div></div>
+      <div class="t1"></div><div class="t2"></div>
+    </div>
+    <button id="blow">🎤 Задуть свечи</button>
+    <div id="hint">Дуй в микрофон или нажимай на свечи</div>
+    <div id="letter"></div>
+  </div>
+</div></main>
 <script>
 // ====== НАСТРОЙКИ ======
-const NAME = "";                       // имя подруги, например "Аня" (можно оставить пустым)
+const NAME = "";                        // имя подруги, например "Аня" (можно оставить пустым)
 const TARGET = new Date("2026-12-06T00:00:00+03:00");
+const MUSIC_FILE = "music.mp3";         // положи рядом с index.html; если файла нет, играет встроенная мелодия
+const LETTER = "Дорогая ______!\n\nЗдесь будет моё письмо для тебя. Пока тут заглушка, а настоящий текст я напишу позже: тёплый, длинный и только для тебя.\n\n______________________________\n______________________________\n\nС любовью, ______";
 // =======================
 const $ = id => document.getElementById(id), st = $("stage");
 const rnd = (a,b) => a + Math.random()*(b-a), pick = a => a[Math.floor(Math.random()*a.length)];
-if (NAME) { $("bdt").textContent = "С днём рождения, " + NAME + "!"; }
+if (NAME) $("bdt").textContent = "С днём рождения, " + NAME + "!";
 
 const scenes = [
-  {bg:"linear-gradient(160deg,#3a1c71,#d76d77,#ffaf7b)", mode:"fall", e:["🎉","🎊","✨","🎈"]},
-  {bg:"linear-gradient(160deg,#134e5e,#71b280)", mode:"hop", e:["🐱","🐶","🐰","🐼","🦊"]},
-  {bg:"linear-gradient(160deg,#1e3c72,#2a5298,#7fb7e6)", mode:"fall", e:["❄️","🐧","⭐","❄️"]},
-  {bg:"linear-gradient(160deg,#0f0c29,#302b63,#24243e)", mode:"rise", e:["✨","⭐","🌟","🦉","🦋"]},
-  {bg:"linear-gradient(160deg,#ff9a9e,#fad0c4,#fbc2eb)", mode:"rise", e:["🎈","🎈","🐰","💗","🎀"]},
-  {bg:"linear-gradient(160deg,#42275a,#734b6d)", mode:"fall", e:["🎁","🍬","🍭","🧁","🎁"]},
-  {bg:"linear-gradient(160deg,#11998e,#38ef7d)", mode:"orbit", e:["🐼","🐨","🦄","🐥","🐸","🐻"]},
-  {bg:"linear-gradient(160deg,#000428,#004e92)", mode:"burst", e:["🎆","✨","💥","🎇","⭐"]},
-  {bg:"linear-gradient(160deg,#c33764,#1d2671)", mode:"rise", e:["💖","💕","🦄","💗","🌈"]}
+  {bg:"linear-gradient(160deg,#134e5e,#71b280)", mode:"hop", e:["🐱","🐶","🐈","🐕","🐩"], msg:"Сегодня: коты и собаки 🐱🐶 Кто лучше? Ничья!"},
+  {bg:"linear-gradient(160deg,#0f0c29,#302b63,#24243e)", mode:"orbit", e:["🪐","⚛️","🌌","🔭","⚡","🧲"], msg:"Сегодня: физика ⚛️ Свет облетает Землю около семи раз в секунду, а праздник приближается ещё быстрее"},
+  {bg:"linear-gradient(160deg,#ff9a9e,#fad0c4,#a1c4fd)", mode:"fall", e:["🎨","🖌️","🖼️","✨","🎨"], msg:"Сегодня: искусство 🎨 Весь мир сегодня твой холст"},
+  {bg:"linear-gradient(160deg,#42275a,#734b6d)", mode:"rise", e:["📚","📖","✒️","📜","✨"], msg:"Сегодня: литература 📚 Каждый день до праздника это новая страница"},
+  {bg:"linear-gradient(160deg,#1e3c72,#2a5298,#7fb7e6)", mode:"fly", e:["✈️","🧳","🗺️","🌍","🚂","🎈"], msg:"Сегодня: путешествия ✈️ Следующая остановка: твой день рождения"},
+  {bg:"linear-gradient(160deg,#f6d365,#fda085,#fbc2eb)", mode:"fall", e:["🌸","🌺","🌷","🌹","🌼"], msg:"Сегодня: ранункулюсы 🌸 Они уже готовятся расцвести к твоему празднику"},
+  {bg:"linear-gradient(160deg,#3a1c71,#d76d77,#ffaf7b)", mode:"fall", e:["🎉","🎊","✨","🎈","🎁"], msg:"Сегодня: конфетти 🎉 Оно уже в пути"},
+  {bg:"linear-gradient(160deg,#000428,#004e92)", mode:"burst", e:["🎆","✨","💥","🎇","⭐"], msg:"Сегодня: салют 🎆 Репетируем праздничный"},
+  {bg:"linear-gradient(160deg,#c33764,#1d2671)", mode:"rise", e:["💖","🐱","🐶","💗","🌈"], msg:"Сегодня: котики, собаки и много любви 💖"}
 ];
 
 function add(txt, cls, css){ const el = document.createElement("div"); el.className = "p " + cls; el.textContent = txt; Object.assign(el.style, css); st.appendChild(el); return el; }
 function flow(emojis, cls, every){
-  setInterval(() => {
+  return setInterval(() => {
     const d = rnd(5,11);
-    const el = add(pick(emojis), cls, {left:rnd(0,95)+"vw", fontSize:rnd(24,56)+"px", animationDuration:d+"s"});
+    const pos = cls === "fly" ? {top:rnd(5,85)+"vh"} : {left:rnd(0,95)+"vw"};
+    const el = add(pick(emojis), cls, Object.assign(pos, {fontSize:rnd(24,56)+"px", animationDuration:d+"s"}));
     setTimeout(() => el.remove(), d*1000+200);
   }, every);
 }
-function run(scene){
-  document.body.style.background = scene.bg;
-  if (scene.mode==="fall"||scene.mode==="rise") flow(scene.e, scene.mode, 350);
-  if (scene.mode==="hop") for(let i=0;i<8;i++) add(pick(scene.e),"hop",{left:(4+i*12)+"vw",fontSize:"clamp(36px,9vw,64px)",animationDelay:(i*0.15)+"s"});
-  if (scene.mode==="orbit"){
+function boom(n){
+  for(let k=0;k<n;k++) setTimeout(() => {
+    const x=rnd(10,90), y=rnd(10,60);
+    for(let i=0;i<14;i++){const a=i/14*6.283, r=rnd(80,170);
+      const el=add(pick(["🎆","✨","💥","🎇","⭐","🌸"]),"burst",{left:x+"vw",top:y+"vh",fontSize:"28px"});
+      el.style.setProperty("--dx",Math.cos(a)*r+"px"); el.style.setProperty("--dy",Math.sin(a)*r+"px"); setTimeout(()=>el.remove(),1700);}
+  }, k*450);
+}
+function run(sc){
+  document.body.style.background = sc.bg; $("msg").textContent = sc.msg;
+  if (["fall","rise","fly"].includes(sc.mode)) flow(sc.e, sc.mode, 350);
+  if (sc.mode==="hop") for(let i=0;i<8;i++) add(pick(sc.e),"hop",{left:(4+i*12)+"vw",fontSize:"clamp(36px,9vw,64px)",animationDelay:(i*0.15)+"s"});
+  if (sc.mode==="orbit"){
     const o = document.createElement("div"); o.className="p orbit"; const r = Math.min(innerWidth,innerHeight)*0.38;
-    scene.e.forEach((x,i)=>{const s=document.createElement("span");s.textContent=x;s.style.transform="rotate("+(i*360/scene.e.length)+"deg) translateX("+r+"px)";o.appendChild(s)});
+    sc.e.forEach((x,i)=>{const s=document.createElement("span");s.textContent=x;s.style.transform="rotate("+(i*360/sc.e.length)+"deg) translateX("+r+"px)";o.appendChild(s)});
     st.appendChild(o); flow(["✨","⭐"],"rise",600);
   }
-  if (scene.mode==="burst") setInterval(() => {
-    const x=rnd(15,85), y=rnd(15,60);
-    for(let i=0;i<14;i++){const a=i/14*6.283, r=rnd(80,170);
-      const el=add(pick(scene.e),"burst",{left:x+"vw",top:y+"vh",fontSize:"28px"});
-      el.style.setProperty("--dx",Math.cos(a)*r+"px"); el.style.setProperty("--dy",Math.sin(a)*r+"px"); setTimeout(()=>el.remove(),1700);}
-  }, 1100);
+  if (sc.mode==="burst") setInterval(() => boom(1), 1100);
 }
 
-const params = new URLSearchParams(location.search);   // для проверки: ?after=1 или ?day=3
-let birthday = false;
+// ===== Музыка =====
+let playing = false, audio = new Audio(MUSIC_FILE), ctx, synthTimer, useSynth = false;
+audio.loop = true;
+function synthOn(){
+  ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+  const n=[7,7,9,7,12,11, 7,7,9,7,14,12, 7,7,19,16,12,11,9, 17,17,16,12,14,12];
+  const d=[.75,.25,1,1,1,2, .75,.25,1,1,1,2, .75,.25,1,1,1,1,2, .75,.25,1,1,1,2];
+  let t = ctx.currentTime + .1; const beat = .5;
+  n.forEach((s,i)=>{const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="triangle"; o.frequency.value=261.63*Math.pow(2,s/12);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.18,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+d[i]*beat*.95);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+d[i]*beat); t+=d[i]*beat;});
+  synthTimer = setTimeout(synthOn, (t-ctx.currentTime+1.2)*1000);
+}
+function musicToggle(){
+  playing = !playing; $("mus").textContent = playing ? "🔊" : "🎵";
+  if (playing){
+    if (useSynth) synthOn();
+    else audio.play().catch(() => { useSynth = true; if (playing) synthOn(); });
+  } else { audio.pause(); clearTimeout(synthTimer); if (ctx) ctx.close().then(()=>ctx=null); }
+}
+$("mus").onclick = musicToggle;
+
+// ===== День рождения: цветы, торт, письмо =====
+let birthday = false, micStop = null;
+function finale(){
+  if (micStop) micStop();
+  $("cake").style.display = $("blow").style.display = $("hint").style.display = "none";
+  $("bd").classList.add("done"); $("bdp").textContent = "Желание загадано, оно обязательно сбудется ✨";
+  boom(6); setTimeout(typeLetter, 1800);
+}
+function checkCandles(){ if (!document.querySelector(".candle:not(.out)")) finale(); }
+function typeLetter(){
+  const L = $("letter"); L.style.display = "block"; L.classList.add("on"); let i = 0;
+  (function step(){ L.textContent = LETTER.slice(0, ++i); L.scrollIntoView({block:"nearest"}); if (i < LETTER.length) setTimeout(step, 45); else setTimeout(() => L.classList.remove("on"), 2000); })();
+}
+document.querySelectorAll(".candle").forEach(c => c.onclick = () => { c.classList.add("out"); checkCandles(); });
+$("blow").onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const ac = new (window.AudioContext||window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 512;
+    ac.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize); let hits = 0, alive = true;
+    $("hint").textContent = "Слушаю... подуй в микрофон 💨";
+    micStop = () => { alive = false; stream.getTracks().forEach(t => t.stop()); ac.close(); micStop = null; };
+    (function loop(){
+      if (!alive) return; an.getByteTimeDomainData(buf);
+      let s = 0; for (const v of buf) s += ((v-128)/128)**2; const rms = Math.sqrt(s/buf.length);
+      hits = rms > .12 ? hits + 1 : 0;
+      if (hits > 6){ const left = [...document.querySelectorAll(".candle:not(.out)")]; left.slice(0, 5).forEach(c => c.classList.add("out")); checkCandles(); return; }
+      requestAnimationFrame(loop);
+    })();
+  } catch(e){ $("hint").textContent = "Микрофон недоступен, просто нажимай на свечи 🕯️"; }
+};
 function startBirthday(){
-  birthday = true; st.innerHTML = ""; $("wait").style.display="none"; $("bd").style.display="block";
+  birthday = true; st.innerHTML = ""; $("wait").style.display = "none"; $("bd").style.display = "block";
   document.body.style.background = "linear-gradient(160deg,#ff9a9e,#fecfef,#a1c4fd)";
   flow(["🌸","🌷","🌹","🌻","💐","🌺","🪻"],"rise",180);
   flow(["🌸","🎉","✨","🌼"],"fall",250);
   document.title = "С днём рождения! 🎂";
 }
+
+const params = new URLSearchParams(location.search);   // проверка: ?after=1 или ?day=3
 if (params.has("after")) startBirthday();
 else {
-  // индекс сцены меняется каждый день по московской дате
   const mskDay = Math.floor((Date.now() + 3*3600e3) / 864e5);
   const idx = params.has("day") ? +params.get("day") : mskDay;
   run(scenes[((idx % scenes.length) + scenes.length) % scenes.length]);
   const pad = n => String(n).padStart(2,"0");
   const tick = () => {
     const ms = TARGET - Date.now();
-    if (ms <= 0) { if(!birthday) location.reload(); return; }
+    if (ms <= 0) { location.reload(); return; }
     const s = Math.floor(ms/1000);
     const parts = [["дней",Math.floor(s/86400)],["часов",Math.floor(s%86400/3600)],["минут",Math.floor(s%3600/60)],["секунд",s%60]];
     $("t").innerHTML = parts.map(([l,v]) => '<div class="box"><b>'+pad(v)+'</b><small>'+l+'</small></div>').join("");
