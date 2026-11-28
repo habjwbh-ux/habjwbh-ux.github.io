@@ -53,6 +53,23 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
 #letter{display:none;margin-top:22px;text-align:left;background:rgba(255,250,240,.94);color:#4a3040;border-radius:16px;padding:22px 24px;font:clamp(16px,4.2vw,20px)/1.6 Georgia,"Times New Roman",serif;white-space:pre-wrap;box-shadow:0 10px 40px rgba(0,0,0,.25);min-height:120px}
 #letter.on::after{content:"▍";animation:bl .8s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
+#stage .p{pointer-events:auto}
+.say{font-weight:700;font-size:20px;color:#fff;background:rgba(0,0,0,.35);padding:4px 10px;border-radius:12px;white-space:nowrap;animation:say 1s ease-out forwards}
+@keyframes say{to{transform:translateY(-50px);opacity:0}}
+#btns{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:16px;padding:10px 18px;border-radius:24px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.2);color:#fff;cursor:pointer;backdrop-filter:blur(6px)}
+#ov{display:none;position:fixed;inset:0;z-index:20;background:rgba(15,8,40,.93);backdrop-filter:blur(6px)}
+#ov.on{display:block}
+#x{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:21;padding:8px 14px}
+#mbox{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:22px;max-width:520px;width:calc(100% - 32px);max-height:88%;overflow:auto;text-align:left}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer}
+.opt.ok{background:#2e9e5b}.opt.bad{background:#c0392b}.opt:disabled{cursor:default}
+#gw{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;font-size:22px}
+#gh{position:absolute;top:30%;left:0;right:0;text-align:center;padding:0 24px;font-size:18px;transition:opacity 1s}
+.gi{position:absolute;left:0;top:0;font-size:36px}
+#bk{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:0;font-size:56px}
 </style>
 </head>
 <body>
@@ -63,6 +80,7 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
     <h1>До дня рождения осталось</h1>
     <div id="t"></div>
     <div id="msg"></div>
+    <div id="btns"><button class="btn" id="bgm">🎁 Лови подарки</button><button class="btn" id="bqz">🧪 Викторина по физике</button></div>
   </div>
   <div id="bd">
     <h2 id="bdt">С днём рождения!</h2>
@@ -76,6 +94,7 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
     <div id="letter"></div>
   </div>
 </div></main>
+<div id="ov"><button id="x" class="btn">✕</button><div id="mbox"></div></div>
 <script>
 // ====== НАСТРОЙКИ ======
 const NAME = "";                        // имя подруги, например "Аня" (можно оставить пустым)
@@ -188,6 +207,101 @@ function startBirthday(){
   flow(["🌸","🎉","✨","🌼"],"fall",250);
   document.title = "С днём рождения! 🎂";
 }
+
+// ===== Тап по смайликам =====
+const SAY={"🐱":"Мяу!","🐈":"Мяу!","🐶":"Гав!","🐕":"Гав!","🐩":"Гав!","🐰":"Прыг!","🐼":"Ням!","🎈":"Хлоп!","🎁":"Ура!","⚡":"Бзз!","🪐":"Ух ты!","💖":"Люблю!","🌸":"Ах!","✈️":"Взззз!","📚":"Шур-шур","🎨":"Мазь!"};
+const OHS=["Ура!","Вау!","Ого!","Ух!"];
+function emojiAt(x,y){return document.elementsFromPoint(x,y).find(n=>!n.classList.contains("burst")&&!n.classList.contains("say")&&!n.classList.contains("orbit")&&(n.parentElement===st||(n.parentElement&&n.parentElement.classList.contains("orbit"))))}
+function tapFx(el){
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,em=el.textContent;
+  for(let i=0;i<8;i++){const a=i/8*6.283,rr=rnd(50,110),b=add(em,"burst",{left:cx+"px",top:cy+"px",fontSize:"22px"});
+    b.style.setProperty("--dx",Math.cos(a)*rr+"px");b.style.setProperty("--dy",Math.sin(a)*rr+"px");setTimeout(()=>b.remove(),1700);}
+  const s=add(SAY[em]||pick(OHS),"say",{left:Math.max(8,cx-30)+"px",top:(cy-30)+"px"});setTimeout(()=>s.remove(),1100);
+  if(/\b(fall|rise|fly)\b/.test(el.className))el.remove();
+}
+document.addEventListener("pointerdown",e=>{if(document.body.classList.contains("modal"))return;const el=emojiAt(e.clientX,e.clientY);if(el)tapFx(el)});
+
+// ===== Окно игры и викторины =====
+function openOv(c){$("ov").className="on "+c;document.body.classList.add("modal")}
+function closeOv(){stopGame();$("ov").className="";$("mbox").innerHTML="";document.body.classList.remove("modal")}
+$("x").onclick=closeOv;
+const card=h=>'<div class="card">'+h+'</div>';
+
+// ===== Мини-игра: лови подарки =====
+let G=null,best=0;
+function stopGame(){if(G){cancelAnimationFrame(G.raf);G=null}}
+function startGame(){
+  stopGame();openOv("game");
+  $("mbox").innerHTML='<div id="gw"><div id="hud">🎁 <b id="sc">0</b> &nbsp; ⏱ <b id="tm">40</b></div><div id="gh">Двигай корзину пальцем: лови подарки и цветы 🌸 (они дают 3 очка), обходи бомбы 💣</div><div id="bk">🧺</div></div>';
+  const gw=$("gw"),bk=$("bk"),W=innerWidth,H=innerHeight,DUR=40;
+  const g=G={score:0,items:[],bx:W/2,t0:0,next:0,raf:0};
+  const mv=e=>{g.bx=Math.max(30,Math.min(W-30,e.clientX))};
+  gw.addEventListener("pointermove",mv);gw.addEventListener("pointerdown",mv);
+  setTimeout(()=>{const h=$("gh");if(h)h.style.opacity=0},3500);
+  let last=0;
+  function loop(ts){
+    if(G!==g)return;
+    if(!g.t0){g.t0=ts;last=ts}
+    const dt=Math.min((ts-last)/1000,.05),el=(ts-g.t0)/1000;last=ts;
+    if(el>=DUR)return endGame(g.score);
+    $("tm").textContent=Math.ceil(DUR-el);
+    if(ts>=g.next){
+      g.next=ts+rnd(380,750)*(1-el/90);
+      const r=Math.random(),v=r<.12?["🌸",3]:r<.27?["💣",-3]:[pick(["🎁","🎁","🍭","🧁"]),1];
+      const d=document.createElement("div");d.className="gi";d.textContent=v[0];gw.appendChild(d);
+      g.items.push({d,v:v[1],x:rnd(30,W-30),y:-40,s:rnd(170,260)+el*4});
+    }
+    bk.style.transform="translateX("+(g.bx-30)+"px)";
+    g.items=g.items.filter(o=>{
+      o.y+=o.s*dt;
+      if(o.y>H-110&&o.y<H-30&&Math.abs(o.x-g.bx)<55){g.score=Math.max(0,g.score+o.v);$("sc").textContent=g.score;o.d.remove();return false}
+      if(o.y>H){o.d.remove();return false}
+      o.d.style.transform="translate("+(o.x-18)+"px,"+o.y+"px)";return true;
+    });
+    g.raf=requestAnimationFrame(loop);
+  }
+  g.raf=requestAnimationFrame(loop);
+}
+function endGame(s){
+  stopGame();best=Math.max(best,s);
+  const m=s>=30?"Мастер ловли подарков! 🏆":s>=15?"Отличный результат! 🎉":"Неплохо, попробуй ещё! 💪";
+  $("mbox").innerHTML=card('<h2 style="margin:0 0 8px">Время вышло!</h2><p style="font-size:20px;margin:6px 0">Очков: <b>'+s+'</b> · рекорд: <b>'+best+'</b></p><p>'+m+'</p><button class="btn" id="again">Ещё раз</button> <button class="btn" id="cl">Закрыть</button>');
+  $("again").onclick=startGame;$("cl").onclick=closeOv;
+}
+
+// ===== Викторина по физике =====
+// первый вариант в каждом вопросе правильный, порядок перемешивается автоматически
+const Q=[
+{q:"Что утверждает уравнение Максвелла div B = 0?",o:["Магнитных зарядов (монополей) не существует","Электрический заряд сохраняется","Меняющееся магнитное поле создаёт электрическое","Ток создаёт магнитное поле только в вакууме"],e:"Линии магнитного поля замкнуты: у них нет «источников» и «стоков», то есть магнитных зарядов."},
+{q:"Чему равен КПД идеального цикла Карно между нагревателем 600 К и холодильником 300 К?",o:["50%","25%","75%","100%"],e:"η = 1 − T₂/T₁ = 1 − 300/600 = 0,5."},
+{q:"Свет идёт из стекла (n ≈ 1,5) в воздух. Начиная с какого угла падения возникает полное внутреннее отражение?",o:["Около 42°","Около 18°","Около 30°","Около 60°"],e:"sin θ = n₂/n₁ = 1/1,5 ≈ 0,67, откуда θ ≈ 42°."},
+{q:"Как изменится период колебаний груза на пружине, если массу груза увеличить в 4 раза?",o:["Вырастет в 2 раза","Вырастет в 4 раза","Уменьшится в 2 раза","Не изменится"],e:"T = 2π√(m/k): корень из 4 даёт множитель 2."},
+{q:"Чему равно электрическое поле внутри пустой полости заряженной проводящей сферы?",o:["Нулю","kq/R²","kq/r²","Растёт линейно с расстоянием от центра"],e:"Заряд распределяется по внешней поверхности, внутри полости поле нулевое (теорема Гаусса)."},
+{q:"Фигурист вращается и прижимает руки к телу. Что происходит с угловой скоростью?",o:["Растёт","Падает","Не меняется","Сначала падает, потом растёт"],e:"Момент импульса L = Iω сохраняется. Момент инерции I уменьшается, значит ω растёт."},
+{q:"Как растёт энергия уровней частицы в бесконечно глубокой потенциальной яме с номером уровня n?",o:["Пропорционально n²","Пропорционально n","Пропорционально 1/n","Не зависит от n"],e:"Eₙ = π²ħ²n²/(2mL²)."},
+{q:"Что происходит с энтропией замкнутой изолированной системы при самопроизвольных процессах?",o:["Не убывает","Всегда убывает","Всегда постоянна","Может произвольно расти и убывать"],e:"Второе начало термодинамики: энтропия изолированной системы не убывает."}
+];
+function startQuiz(){
+  openOv("");let i=0,s=0;
+  const fin=()=>{
+    const m=s>=7?"Блестяще, Эйнштейн отдыхает! 🧠":s>=4?"Отлично! Физика тебя любит ⚛️":"Неплохо! Физика это путь, а не пункт назначения 🚀";
+    $("mbox").innerHTML=card('<h2 style="margin:0 0 8px">Результат: '+s+' из '+Q.length+'</h2><p>'+m+'</p><button class="btn" id="again">Ещё раз</button> <button class="btn" id="cl">Закрыть</button>');
+    $("again").onclick=startQuiz;$("cl").onclick=closeOv;
+  };
+  const ask=()=>{
+    const q=Q[i],o=q.o.map((t,k)=>({t,ok:k===0})).sort(()=>Math.random()-.5);
+    $("mbox").innerHTML=card('<small>Вопрос '+(i+1)+' из '+Q.length+'</small><h3 style="margin:8px 0 12px">'+q.q+'</h3>'+o.map((x,k)=>'<button class="opt" data-k="'+k+'">'+x.t+'</button>').join("")+'<div id="ex"></div>');
+    document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const x=o[+b.dataset.k];if(x.ok)s++;
+      document.querySelectorAll(".opt").forEach((c,k)=>{c.disabled=true;if(o[k].ok)c.classList.add("ok")});
+      if(!x.ok)b.classList.add("bad");
+      $("ex").innerHTML='<p>'+(x.ok?"Верно! ✅ ":"Не совсем 🙈 ")+q.e+'</p><button class="btn" id="nx">'+(i+1<Q.length?"Дальше":"Результат")+'</button>';
+      $("nx").onclick=()=>{i++;i<Q.length?ask():fin()};
+    });
+  };
+  ask();
+}
+$("bgm").onclick=startGame;$("bqz").onclick=startQuiz;
 
 const params = new URLSearchParams(location.search);   // проверка: ?after=1 или ?day=3
 if (params.has("after")) startBirthday();
