@@ -70,6 +70,16 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
 #gh{position:absolute;top:30%;left:0;right:0;text-align:center;padding:0 24px;font-size:18px;transition:opacity 1s}
 .gi{position:absolute;left:0;top:0;font-size:36px}
 #bk{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:0;font-size:56px}
+#bqt{position:relative;height:200px;margin:10px 0}
+.bf{position:absolute;left:50%;bottom:34px;font-size:42px;margin-left:-21px;transform-origin:50% 100%;transition:transform .3s}
+.vase{position:absolute;left:50%;bottom:0;font-size:52px;margin-left:-26px}
+#pal{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.fl{font-size:28px;padding:4px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);cursor:pointer}
+.chip{margin:4px 4px 0 0;padding:8px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer}
+.chip.sel{background:#fff;color:#5a2a40}
+#ln{position:absolute;inset:0;width:100%;height:100%}
+.star{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:0;background:#fff3b0;color:#3a2a00;font:700 18px system-ui;box-shadow:0 0 18px #ffe066;cursor:pointer}
+.star.done{background:#ffd43b}
 </style>
 </head>
 <body>
@@ -80,7 +90,7 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
     <h1>До дня рождения осталось</h1>
     <div id="t"></div>
     <div id="msg"></div>
-    <div id="btns"><button class="btn" id="bgm">🎁 Лови подарки</button><button class="btn" id="bqz">🧪 Викторина по физике</button></div>
+    <div id="btns"></div>
   </div>
   <div id="bd">
     <h2 id="bdt">С днём рождения!</h2>
@@ -99,6 +109,7 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
 // ====== НАСТРОЙКИ ======
 const NAME = "";                        // имя подруги, например "Аня" (можно оставить пустым)
 const TARGET = new Date("2026-12-06T00:00:00+03:00");
+const FINAL_FILE = "final_music.mp3"; // музыка для дня рождения; если файла нет, играет «Happy Birthday»
 const MUSIC_FILE = "music.mp3";         // положи рядом с index.html; если файла нет, играет встроенная мелодия
 const LETTER = "Дорогая ______!\n\nЗдесь будет моё письмо для тебя. Пока тут заглушка, а настоящий текст я напишу позже: тёплый, длинный и только для тебя.\n\n______________________________\n______________________________\n\nС любовью, ______";
 // =======================
@@ -110,12 +121,18 @@ const scenes = [
   {bg:"linear-gradient(160deg,#134e5e,#71b280)", mode:"hop", e:["🐱","🐶","🐈","🐕","🐩"], msg:"Сегодня: коты и собаки 🐱🐶 Кто лучше? Ничья!"},
   {bg:"linear-gradient(160deg,#0f0c29,#302b63,#24243e)", mode:"orbit", e:["🪐","⚛️","🌌","🔭","⚡","🧲"], msg:"Сегодня: физика ⚛️ Свет облетает Землю около семи раз в секунду, а праздник приближается ещё быстрее"},
   {bg:"linear-gradient(160deg,#ff9a9e,#fad0c4,#a1c4fd)", mode:"fall", e:["🎨","🖌️","🖼️","✨","🎨"], msg:"Сегодня: искусство 🎨 Весь мир сегодня твой холст"},
-  {bg:"linear-gradient(160deg,#42275a,#734b6d)", mode:"rise", e:["📚","📖","✒️","📜","✨"], msg:"Сегодня: литература 📚 Каждый день до праздника это новая страница"},
+  {bg:"linear-gradient(160deg,#42275a,#734b6d)", mode:"rise", e:["📚","📖","✒️","📜","✨"], msg:"Сегодня: литература 📚 Такие дела, а каждый день до праздника это новая страница"},
   {bg:"linear-gradient(160deg,#1e3c72,#2a5298,#7fb7e6)", mode:"fly", e:["✈️","🧳","🗺️","🌍","🚂","🎈"], msg:"Сегодня: путешествия ✈️ Следующая остановка: твой день рождения"},
   {bg:"linear-gradient(160deg,#f6d365,#fda085,#fbc2eb)", mode:"fall", e:["🌸","🌺","🌷","🌹","🌼"], msg:"Сегодня: ранункулюсы 🌸 Они уже готовятся расцвести к твоему празднику"},
   {bg:"linear-gradient(160deg,#3a1c71,#d76d77,#ffaf7b)", mode:"fall", e:["🎉","🎊","✨","🎈","🎁"], msg:"Сегодня: конфетти 🎉 Оно уже в пути"},
   {bg:"linear-gradient(160deg,#000428,#004e92)", mode:"burst", e:["🎆","✨","💥","🎇","⭐"], msg:"Сегодня: салют 🎆 Репетируем праздничный"},
-  {bg:"linear-gradient(160deg,#c33764,#1d2671)", mode:"rise", e:["💖","🐱","🐶","💗","🌈"], msg:"Сегодня: котики, собаки и много любви 💖"}
+  {bg:"linear-gradient(160deg,#c33764,#1d2671)", mode:"rise", e:["💖","🐱","🐶","💗","🌈"], msg:"Сегодня: котики, собаки и много любви 💖"},
+  {bg:"linear-gradient(160deg,#4b2e2b,#a0522d,#e0a96d)", mode:"fall", e:["☕","🍬","🍭","🍊","🥐"], msg:"Сегодня: кофе и мармелад ☕ Идеальное сочетание"},
+  {bg:"linear-gradient(160deg,#1e3c72,#6a85b6,#e8c1c5)", mode:"rise", e:["🥐","🗼","🇫🇷","🧀","🥖","🦉"], msg:"Сегодня: французский 🇫🇷 Bonjour! Как дела с Duolingo? 🦉"},
+  {bg:"linear-gradient(160deg,#6b4226,#d9a066,#fff3d6)", mode:"fall", e:["🍌","🍰","🍮","🧁","🍫"], msg:"Сегодня: банофи 🍌 Лучший десерт на свете"},
+  {bg:"linear-gradient(160deg,#f093fb,#f5576c)", mode:"fall", e:["💅","✨","💖","💎","🎀"], msg:"Сегодня: маникюр 💅 Ногти готовы блистать"},
+  {bg:"linear-gradient(160deg,#232526,#c0392b)", mode:"hop", e:["🥊","💪","🔥","⚡"], msg:"Сегодня: бокс 🥊 Удар по скуке!"},
+  {bg:"linear-gradient(160deg,#f7971e,#ffd200,#ff6a00)", mode:"rise", e:["🍊","☕","🧡","✨"], msg:"Сегодня: бамбл 🍊 Кофе с апельсиновым соком"}
 ];
 
 function add(txt, cls, css){ const el = document.createElement("div"); el.className = "p " + cls; el.textContent = txt; Object.assign(el.style, css); st.appendChild(el); return el; }
@@ -206,6 +223,9 @@ function startBirthday(){
   flow(["🌸","🌷","🌹","🌻","💐","🌺","🪻"],"rise",180);
   flow(["🌸","🎉","✨","🌼"],"fall",250);
   document.title = "С днём рождения! 🎂";
+  const was = playing; if (was) musicToggle();
+  audio = new Audio(FINAL_FILE); audio.loop = true; useSynth = false;
+  if (was) musicToggle();
 }
 
 // ===== Тап по смайликам =====
@@ -281,12 +301,12 @@ const Q=[
 {q:"Как растёт энергия уровней частицы в бесконечно глубокой потенциальной яме с номером уровня n?",o:["Пропорционально n²","Пропорционально n","Пропорционально 1/n","Не зависит от n"],e:"Eₙ = π²ħ²n²/(2mL²)."},
 {q:"Что происходит с энтропией замкнутой изолированной системы при самопроизвольных процессах?",o:["Не убывает","Всегда убывает","Всегда постоянна","Может произвольно расти и убывать"],e:"Второе начало термодинамики: энтропия изолированной системы не убывает."}
 ];
-function startQuiz(){
+function runQuiz(Q,msg){
   openOv("");let i=0,s=0;
   const fin=()=>{
-    const m=s>=7?"Блестяще, Эйнштейн отдыхает! 🧠":s>=4?"Отлично! Физика тебя любит ⚛️":"Неплохо! Физика это путь, а не пункт назначения 🚀";
+    const m=msg(s);
     $("mbox").innerHTML=card('<h2 style="margin:0 0 8px">Результат: '+s+' из '+Q.length+'</h2><p>'+m+'</p><button class="btn" id="again">Ещё раз</button> <button class="btn" id="cl">Закрыть</button>');
-    $("again").onclick=startQuiz;$("cl").onclick=closeOv;
+    $("again").onclick=()=>runQuiz(Q,msg);$("cl").onclick=closeOv;
   };
   const ask=()=>{
     const q=Q[i],o=q.o.map((t,k)=>({t,ok:k===0})).sort(()=>Math.random()-.5);
@@ -301,7 +321,127 @@ function startQuiz(){
   };
   ask();
 }
-$("bgm").onclick=startGame;$("bqz").onclick=startQuiz;
+// ===== Вопросы дополнительных викторин (первый вариант правильный) =====
+const QF=[
+{q:"Что значит французское слово «chat»?",o:["Кот","Собака","Чай","Шапка"],e:"Chat [ша] это кот, а собака будет chien [шьен]."},
+{q:"Как по-французски «кофе»?",o:["Café","Thé","Lait","Eau"],e:"Café [кафэ]. Thé это чай, lait молоко, eau вода."},
+{q:"Что значит «Merci»?",o:["Спасибо","Пожалуйста","Привет","Пока"],e:"Merci [мерси] это спасибо."},
+{q:"Как сказать «С днём рождения!»?",o:["Joyeux anniversaire","Bonne nuit","Bon appétit","Bonne année"],e:"Joyeux anniversaire [жуайё анниверсэр]. Bonne année значит «с Новым годом»."},
+{q:"Что значит «fleur»?",o:["Цветок","Огонь","Мука","Флейта"],e:"Fleur [флёр] это цветок. Огонь по-французски feu, мука farine."},
+{q:"Как по-французски «путешествие»?",o:["Voyage","Visage","Village","Voisin"],e:"Voyage [вуаяж]. Visage это лицо, village деревня, voisin сосед."},
+{q:"Что значит «Bonne nuit»?",o:["Спокойной ночи","Хорошего дня","Добрый вечер","Приятного аппетита"],e:"Bonne nuit [бон нюи]. Добрый вечер это bonsoir, приятного аппетита bon appétit."},
+{q:"Что значит «un livre»?",o:["Книга","Свобода","Жизнь","Любовь"],e:"Un livre [ан ливр] это книга. Свобода liberté, жизнь vie, любовь amour."}
+];
+const QT=[
+{q:"Какой город является столицей Грузии?",o:["Тбилиси","Батуми","Кутаиси","Ереван"],e:"Тбилиси. Батуми морской курорт, Ереван столица Армении."},
+{q:"Какой город является столицей Турции?",o:["Анкара","Стамбул","Анталья","Измир"],e:"Анкара. Стамбул самый большой город, но не столица."},
+{q:"Какой город является столицей Казахстана?",o:["Астана","Алматы","Шымкент","Караганда"],e:"Астана. Алматы крупнейший город и столица до 1997 года."},
+{q:"На какой реке стоит Лиссабон?",o:["Тежу","Дуэро","Эбро","Сена"],e:"Тежу (по-португальски Tejo). Дуэро течёт через Порту, Сена через Париж."},
+{q:"Хачапури это блюдо какой кухни?",o:["Грузинской","Турецкой","Казахской","Армянской"],e:"Грузинской. Хачапури по-аджарски делают в форме лодочки с яйцом."},
+{q:"Где знамениты полёты на воздушных шарах над скальными долинами?",o:["Каппадокия, Турция","Тбилиси, Грузия","Астана, Казахстан","Лиссабон, Португалия"],e:"Каппадокия в Турции."},
+{q:"Какая река протекает через Москву?",o:["Москва-река","Нева","Волга","Ока"],e:"Москва-река, приток Оки."},
+{q:"Что такое Байтерек?",o:["Башня-монумент в Астане","Гора в Грузии","Мост в Стамбуле","Площадь в Москве"],e:"Байтерек башня в Астане, один из символов города."}
+];
+const QC=[
+{q:"Кто написал «Ночь в Лиссабоне»?",o:["Эрих Мария Ремарк","Курт Воннегут","Эрнест Хемингуэй","Габриэль Гарсиа Маркес"],e:"Ремарк. В порту Лиссабона незнакомец отдаёт билеты на пароход тому, кто выслушает его историю."},
+{q:"Кто автор романа «Колыбель для кошки»?",o:["Курт Воннегут","Рэй Брэдбери","Айзек Азимов","Дуглас Адамс"],e:"Курт Воннегут, 1963 год."},
+{q:"Какая фраза повторяется в «Бойне номер пять» после упоминания смерти?",o:["Такие дела","Всё к лучшему","Так тому и быть","Жизнь продолжается"],e:"«Такие дела» (в оригинале «So it goes»)."},
+{q:"Как называется улица, где живут героини «Отчаянных домохозяек»?",o:["Вистерия-лейн","Бейкер-стрит","Вязовая улица","Мейн-стрит"],e:"Wisteria Lane, вымышленная улица в городке Фэйрвью."},
+{q:"Кто рассказывает историю в «Отчаянных домохозяйках»?",o:["Мэри Элис Янг","Сьюзен Майер","Бри Ван де Камп","Габриэль Солис"],e:"Рассказчица Мэри Элис Янг, героиня, которая наблюдает за соседками."},
+{q:"Из какой страны родом Скриптонит?",o:["Казахстан","Россия","Беларусь","Узбекистан"],e:"Скриптонит (Адиль Жалелов) родом из Павлодара, Казахстан."},
+{q:"Какой роман тоже написал Ремарк?",o:["Три товарища","Мастер и Маргарита","1984","Над пропастью во ржи"],e:"«Три товарища», 1936 год."},
+{q:"Что такое боконизм в «Колыбели для кошки»?",o:["Вымышленная религия","Танец","Оружие","Страна"],e:"Религия, построенная на безобидной выдумке, которая помогает людям жить."}
+];
+const MS=(a,b,c)=>s=>s>=7?a:s>=4?b:c;
+
+// ===== Букет =====
+function startBouquet(){
+  openOv("");const F=["🌸","🌺","🌷","🌹","🌻","🌼","🪻","💐","🌿"],fl=[];
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Собери букет 💐</h3><small>Нажимай на цветы, чтобы добавить их (до 9 штук)</small><div id="bqt"></div><div id="pal">'+F.map(f=>'<button class="fl">'+f+'</button>').join("")+'</div><button class="btn" id="clr">Очистить</button> <button class="btn" id="gv">Подарить букет 🎁</button><div id="bqr"></div>');
+  const draw=()=>{const n=fl.length;$("bqt").innerHTML=fl.map((f,i)=>{const a=n>1?-55+i*110/(n-1):0,r=70+(i%2)*28;return '<span class="bf" style="transform:rotate('+a+'deg) translateY(-'+r+'px)">'+f+'</span>'}).join("")+'<span class="vase">🏺</span>'};
+  document.querySelectorAll(".fl").forEach(b=>b.onclick=()=>{if(fl.length<9){fl.push(b.textContent);draw()}});
+  $("clr").onclick=()=>{fl.length=0;draw();$("bqr").innerHTML=""};
+  $("gv").onclick=()=>{$("bqr").innerHTML=fl.length<3?'<p>Добавь хотя бы три цветка 🌸</p>':'<p style="font-size:19px">Букет «'+pick(["Утренний шёпот","Нежность","Весенний каприз","Цветочный салют","Мечта флориста"])+'» готов! Цветов: '+fl.length+'. Дарю его тебе 💖</p>'};
+  draw();
+}
+// ===== Кофе и мармелад =====
+function startCoffee(){
+  openOv("");let a="",b="";
+  const D=["Эспрессо","Капучино","Латте","Раф","Флэт уайт","Американо","Бамбл 🍊"],M=["🍓 клубничный","🍋 лимонный","🍊 апельсиновый","🍑 персиковый","🍏 яблочный"];
+  const FT=["Сегодня тебя ждёт приятная неожиданность","Кто-то вспомнит о тебе с улыбкой","Хороший день, чтобы начать что-то новое","Скоро ты услышишь хорошие новости","Твоя энергия сегодня на максимуме","Сегодня всё сложится как нельзя лучше"];
+  const chips=l=>l.map(t=>'<button class="chip">'+t+'</button>').join("");
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 8px">Кофейня ☕</h3><p style="margin:4px 0">Выбери кофе:</p><div id="g1">'+chips(D)+'</div><p style="margin:10px 0 4px">И мармелад к нему:</p><div id="g2">'+chips(M)+'</div><button class="btn" id="srv" style="margin-top:14px">Подать заказ ☕</button><div id="res"></div>');
+  const pg=(id,set)=>document.querySelectorAll("#"+id+" .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#"+id+" .chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");set(c.textContent)});
+  pg("g1",v=>a=v);pg("g2",v=>b=v);
+  $("srv").onclick=()=>{$("res").innerHTML=a&&b?'<p style="font-size:20px">☕ '+a+' и '+b+' мармелад 🍬</p><p>Предсказание: '+pick(FT)+'. Приятного аппетита! ✨</p>':'<p>Выбери и кофе, и мармелад 🙂</p>'};
+}
+// ===== Созвездие =====
+function startStars(){
+  openOv("game");
+  const P=[[14,72],[27,46],[41,62],[54,30],[67,52],[80,26],[88,62]];
+  $("mbox").innerHTML='<div id="gw"><svg id="ln"></svg><div id="gh" style="opacity:1;top:10%">Соедини звёзды по порядку от 1 до 7 🌌</div>'+P.map((p,i)=>'<button class="star" style="left:'+p[0]+'%;top:'+p[1]+'%">'+(i+1)+'</button>').join("")+'</div>';
+  let n=0;
+  document.querySelectorAll(".star").forEach((b,i)=>b.onclick=()=>{
+    if(i!==n)return;b.classList.add("done");
+    if(n>0)$("ln").insertAdjacentHTML("beforeend",'<line x1="'+P[n-1][0]+'%" y1="'+P[n-1][1]+'%" x2="'+P[n][0]+'%" y2="'+P[n][1]+'%" stroke="#ffe066" stroke-width="3"/>');
+    n++;if(n===P.length)$("gh").textContent="✨ Созвездие собрано! Завтра будет особенный день ✨";
+  });
+}
+// ===== Бокс =====
+function startBoxing(){
+  openOv("");let n=0,t=10,on=false,iv;
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Боксёрская груша 🥊</h3><p style="margin:4px 0">Бей по груше как можно чаще за 10 секунд. Таймер стартует с первого удара.</p><div style="text-align:center"><button id="bag" style="font-size:110px;background:none;border:0;cursor:pointer;transition:transform .08s">🥊</button><p style="font-size:22px;margin:0">Ударов: <b id="hits">0</b> · ⏱ <b id="bt">10</b></p></div><div id="bres"></div>');
+  const bag=$("bag");
+  bag.onpointerdown=()=>{
+    if(t<=0)return;
+    if(!on){on=true;iv=setInterval(()=>{
+      if(!$("bt")){clearInterval(iv);return}
+      t--;$("bt").textContent=t;
+      if(t<=0){clearInterval(iv);bag.disabled=true;const m=n>=60?"Чемпионка! 🏆":n>=40?"Серьёзный удар! 💪":"Хорошая разминка! 🥊";
+        $("bres").innerHTML='<p style="font-size:20px">Результат: '+n+' ударов. '+m+'</p><button class="btn" id="ag">Ещё раз</button>';$("ag").onclick=startBoxing}
+    },1000)}
+    n++;$("hits").textContent=n;bag.style.transform="scale(.88) rotate("+(n%2?-8:8)+"deg)";setTimeout(()=>bag.style.transform="",70);
+  };
+}
+// ===== Банофи =====
+function startBanoffee(){
+  openOv("");const L=[["Печенье с маслом","#c68b59"],["Карамель","#a8651f"],["Бананы","#f7e07a"],["Взбитые сливки","#fff6e8"],["Шоколад сверху","#4a2c1a"]];
+  let n=0;const order=L.map((l,i)=>i).sort(()=>Math.random()-.5);
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Банофи 🍌</h3><p style="margin:4px 0">Собери пирог снизу вверх: нажимай слои в правильном порядке</p><div id="stk" style="display:flex;flex-direction:column-reverse;width:220px;margin:12px auto;min-height:20px"></div><div id="ch">'+order.map(i=>'<button class="chip" data-i="'+i+'">'+L[i][0]+'</button>').join("")+'</div><p id="bm" style="margin:10px 0 0"></p>');
+  document.querySelectorAll("#ch .chip").forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i;
+    if(i!==n){$("bm").textContent="Не сюда 🙈 Подумай, что идёт следующим";return}
+    $("stk").insertAdjacentHTML("beforeend",'<div style="height:30px;background:'+L[i][1]+';border-radius:6px;margin-top:2px;text-align:center;line-height:30px;color:'+(i===3?"#333":"#fff")+';font-size:14px">'+L[i][0]+'</div>');
+    c.remove();n++;$("bm").textContent=n===L.length?"Банофи готов! 🍰 Приятного аппетита!":"Верно ✅";
+  });
+}
+// ===== Маникюр =====
+function startNails(){
+  openOv("");const C=["#ff6f9f","#c98cff","#ff4d4d","#f5f0e6","#4dc3ff","#ffd43b","#222222","#7be495"];let cur=C[0];
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Маникюр 💅</h3><p style="margin:4px 0">Выбери лак и нажимай на ногти</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">'+C.map(c=>'<button class="sw" data-c="'+c+'" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:'+c+';cursor:pointer"></button>').join("")+'</div><div style="display:flex;gap:8px;justify-content:center;align-items:flex-end;margin:16px 0">'+[34,42,46,42,34].map(h=>'<div class="nail" style="width:44px;height:'+(h+20)+'px;border-radius:22px 22px 10px 10px;background:#f3c9b6;cursor:pointer"></div>').join("")+'</div><button class="btn" id="dn">Готово</button><p id="nm"></p>');
+  document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>cur=s.dataset.c);
+  document.querySelectorAll(".nail").forEach(n=>n.onclick=()=>n.style.background=cur);
+  $("dn").onclick=()=>$("nm").textContent=pick(["Идеально! Мастера отдыхают 💅","Какой цвет! Хочется так же 😍","Сияет! 💖"]);
+}
+// ===== Расписание активностей по дням (по Москве) =====
+const physMsg=MS("Блестяще, Эйнштейн отдыхает! 🧠","Отлично! Физика тебя любит ⚛️","Неплохо! Физика это путь, а не пункт назначения 🚀");
+const ACTS={
+  game:["🎁 Лови подарки",startGame],
+  phys:["🧪 Викторина по физике",()=>runQuiz(Q,physMsg)],
+  bouquet:["💐 Собери букет",startBouquet],
+  french:["🇫🇷 Французский как в Duolingo",()=>runQuiz(QF,MS("Très bien! Браво! 🥐","Bien! Ещё чуть-чуть, и Париж твой 🗼","Courage! Duolingo не даст забыть 🦉"))],
+  travel:["✈️ Викторина-путешествие",()=>runQuiz(QT,MS("Настоящий путешественник! 🌍","Хорошие знания, чемодан можно собирать ✈️","Пора в новое путешествие, и будет что учить 🧳"))],
+  culture:["📚 Книги, сериалы и музыка",()=>runQuiz(QC,MS("Настоящий книголюб и киноман! 📚","Отличный вкус! 🎬","Есть что почитать и пересмотреть 🍿"))],
+  coffee:["☕ Кофе и мармелад",startCoffee],
+  stars:["🌌 Созвездие",startStars],
+  nails:["💅 Маникюр",startNails],
+  boxing:["🥊 Боксёрская груша",startBoxing],
+  banoffee:["🍌 Собери банофи",startBanoffee]
+};
+const PLAN={"2026-11-29":["game","phys"],"2026-11-30":["bouquet","nails"],"2026-12-01":["french"],"2026-12-02":["travel","banoffee"],"2026-12-03":["culture","boxing"],"2026-12-04":["coffee"],"2026-12-05":["stars"]};
+const today=new URLSearchParams(location.search).get("date")||new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
+(PLAN[today]||["game","phys"]).forEach(k=>{const b=document.createElement("button");b.className="btn";b.textContent=ACTS[k][0];b.onclick=ACTS[k][1];$("btns").appendChild(b)});
+
 
 const params = new URLSearchParams(location.search);   // проверка: ?after=1 или ?day=3
 if (params.has("after")) startBirthday();
