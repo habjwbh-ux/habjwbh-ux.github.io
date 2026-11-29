@@ -80,6 +80,23 @@ h1{font-size:clamp(22px,5vw,38px);margin:0 0 22px;text-shadow:0 2px 12px rgba(0,
 #ln{position:absolute;inset:0;width:100%;height:100%}
 .star{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:0;background:#fff3b0;color:#3a2a00;font:700 18px system-ui;box-shadow:0 0 18px #ffe066;cursor:pointer}
 .star.done{background:#ffd43b}
+.cr{display:flex;gap:3px;margin:6px 0}
+.cc{width:28px;text-align:center;cursor:pointer}
+.cc b{display:block;height:28px;line-height:28px;border-bottom:2px solid #fff;font-size:19px}
+.cc i{font-size:11px;font-style:normal;opacity:.8}
+.cc.sel b{background:rgba(255,255,255,.3)}
+.cc.bad b{background:#c0392b}
+.cg{width:16px}
+.cl{font-weight:600;margin-top:10px;font-size:14px}
+#cw{overflow-x:auto}
+#kb{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+#kb .chip{margin:0;padding:6px 9px}
+body{touch-action:pan-y}
+.wr{display:flex;gap:5px;justify-content:center;margin:5px 0}
+.wt{width:44px;height:44px;border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.wt.g{background:#2e9e5b;border-color:#2e9e5b}.wt.y{background:#c9a227;border-color:#c9a227}.wt.x{background:#555;border-color:#555}
+#wk .wkb{flex:1;min-width:0;padding:11px 0;border-radius:6px;border:0;background:rgba(255,255,255,.25);color:#fff;font:600 14px system-ui;cursor:pointer}
+#wk .wkb.g{background:#2e9e5b}#wk .wkb.y{background:#c9a227}#wk .wkb.x{background:#444}
 </style>
 </head>
 <body>
@@ -153,7 +170,7 @@ function boom(n){
   }, k*450);
 }
 function run(sc){
-  document.body.style.background = sc.bg; $("msg").textContent = sc.msg;
+  document.body.style.background = sc.bg; $("msg").textContent = sc.msg; addPets();
   if (["fall","rise","fly"].includes(sc.mode)) flow(sc.e, sc.mode, 350);
   if (sc.mode==="hop") for(let i=0;i<8;i++) add(pick(sc.e),"hop",{left:(4+i*12)+"vw",fontSize:"clamp(36px,9vw,64px)",animationDelay:(i*0.15)+"s"});
   if (sc.mode==="orbit"){
@@ -178,11 +195,16 @@ function synthOn(){
     o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+d[i]*beat); t+=d[i]*beat;});
   synthTimer = setTimeout(synthOn, (t-ctx.currentTime+1.2)*1000);
 }
+const musicFiles=()=>birthday?[FINAL_FILE]:["music"+(Object.keys(PLAN).indexOf(today)+1)+".mp3",MUSIC_FILE];
+function playFiles(i){
+  const f=musicFiles();audio.pause();audio=new Audio(f[i]);audio.loop=true;
+  audio.play().catch(()=>{if(!playing)return;if(i+1<f.length)playFiles(i+1);else{useSynth=true;synthOn()}});
+}
 function musicToggle(){
   playing = !playing; $("mus").textContent = playing ? "🔊" : "🎵";
   if (playing){
     if (useSynth) synthOn();
-    else audio.play().catch(() => { useSynth = true; if (playing) synthOn(); });
+    else playFiles(0);
   } else { audio.pause(); clearTimeout(synthTimer); if (ctx) ctx.close().then(()=>ctx=null); }
 }
 $("mus").onclick = musicToggle;
@@ -218,28 +240,40 @@ $("blow").onclick = async () => {
   } catch(e){ $("hint").textContent = "Микрофон недоступен, просто нажимай на свечи 🕯️"; }
 };
 function startBirthday(){
-  birthday = true; st.innerHTML = ""; $("wait").style.display = "none"; $("bd").style.display = "block";
+  birthday = true; st.innerHTML = ""; addPets(); $("wait").style.display = "none"; $("bd").style.display = "block";
   document.body.style.background = "linear-gradient(160deg,#ff9a9e,#fecfef,#a1c4fd)";
   flow(["🌸","🌷","🌹","🌻","💐","🌺","🪻"],"rise",180);
   flow(["🌸","🎉","✨","🌼"],"fall",250);
   document.title = "С днём рождения! 🎂";
   const was = playing; if (was) musicToggle();
-  audio = new Audio(FINAL_FILE); audio.loop = true; useSynth = false;
+  useSynth = false;
   if (was) musicToggle();
 }
 
 // ===== Тап по смайликам =====
 const SAY={"🐱":"Мяу!","🐈":"Мяу!","🐶":"Гав!","🐕":"Гав!","🐩":"Гав!","🐰":"Прыг!","🐼":"Ням!","🎈":"Хлоп!","🎁":"Ура!","⚡":"Бзз!","🪐":"Ух ты!","💖":"Люблю!","🌸":"Ах!","✈️":"Взззз!","📚":"Шур-шур","🎨":"Мазь!"};
 const OHS=["Ура!","Вау!","Ого!","Ух!"];
+const CAT=["🐱","🐈"],DOG=["🐶","🐕","🐩"],PETS=CAT.concat(DOG);let lastPet=0;
+function addPets(){add("🐈","pet",{left:"3vw",bottom:"1.5vh",fontSize:"64px"});add("🐕","pet",{right:"3vw",bottom:"1.5vh",fontSize:"64px"})}
+function petFx(el,em){
+  const now=Date.now();if(now-lastPet<380)return;lastPet=now;
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top;
+  if(CAT.includes(em)){el.animate([{scale:1},{scale:1.15},{scale:1}],{duration:420,iterations:2});}
+  else el.animate([{rotate:"0deg"},{rotate:"-16deg"},{rotate:"16deg"},{rotate:"-16deg"},{rotate:"16deg"},{rotate:"0deg"}],{duration:600});
+  const txt=CAT.includes(em)?pick(["Мурр…","Мур-мур 💗","Мрррр…"]):pick(["Гав! 🐾","Ав-ав! 💕","Виляю хвостом!"]);
+  const s=add(txt,"say",{left:Math.max(8,cx-30)+"px",top:(cy-20)+"px"});setTimeout(()=>s.remove(),1100);
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+}
 function emojiAt(x,y){return document.elementsFromPoint(x,y).find(n=>!n.classList.contains("burst")&&!n.classList.contains("say")&&!n.classList.contains("orbit")&&(n.parentElement===st||(n.parentElement&&n.parentElement.classList.contains("orbit"))))}
 function tapFx(el){
   const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,em=el.textContent;
   for(let i=0;i<8;i++){const a=i/8*6.283,rr=rnd(50,110),b=add(em,"burst",{left:cx+"px",top:cy+"px",fontSize:"22px"});
     b.style.setProperty("--dx",Math.cos(a)*rr+"px");b.style.setProperty("--dy",Math.sin(a)*rr+"px");setTimeout(()=>b.remove(),1700);}
-  const s=add(SAY[em]||pick(OHS),"say",{left:Math.max(8,cx-30)+"px",top:(cy-30)+"px"});setTimeout(()=>s.remove(),1100);
+  if(PETS.includes(em))petFx(el,em);else{const s=add(SAY[em]||pick(OHS),"say",{left:Math.max(8,cx-30)+"px",top:(cy-30)+"px"});setTimeout(()=>s.remove(),1100)}
   if(/\b(fall|rise|fly)\b/.test(el.className))el.remove();
 }
 document.addEventListener("pointerdown",e=>{if(document.body.classList.contains("modal"))return;const el=emojiAt(e.clientX,e.clientY);if(el)tapFx(el)});
+document.addEventListener("pointermove",e=>{if(document.body.classList.contains("modal"))return;const el=emojiAt(e.clientX,e.clientY);if(el&&PETS.includes(el.textContent))petFx(el,el.textContent)});
 
 // ===== Окно игры и викторины =====
 function openOv(c){$("ov").className="on "+c;document.body.classList.add("modal")}
@@ -249,7 +283,7 @@ const card=h=>'<div class="card">'+h+'</div>';
 
 // ===== Мини-игра: лови подарки =====
 let G=null,best=0;
-function stopGame(){if(G){cancelAnimationFrame(G.raf);G=null}}
+function stopGame(){if(G){cancelAnimationFrame(G.raf);clearInterval(G.iv);clearInterval(G.sp);G=null}}
 function startGame(){
   stopGame();openOv("game");
   $("mbox").innerHTML='<div id="gw"><div id="hud">🎁 <b id="sc">0</b> &nbsp; ⏱ <b id="tm">40</b></div><div id="gh">Двигай корзину пальцем: лови подарки и цветы 🌸 (они дают 3 очка), обходи бомбы 💣</div><div id="bk">🧺</div></div>';
@@ -282,11 +316,11 @@ function startGame(){
   }
   g.raf=requestAnimationFrame(loop);
 }
-function endGame(s){
+function endGame(s,again){
   stopGame();best=Math.max(best,s);
   const m=s>=30?"Мастер ловли подарков! 🏆":s>=15?"Отличный результат! 🎉":"Неплохо, попробуй ещё! 💪";
   $("mbox").innerHTML=card('<h2 style="margin:0 0 8px">Время вышло!</h2><p style="font-size:20px;margin:6px 0">Очков: <b>'+s+'</b> · рекорд: <b>'+best+'</b></p><p>'+m+'</p><button class="btn" id="again">Ещё раз</button> <button class="btn" id="cl">Закрыть</button>');
-  $("again").onclick=startGame;$("cl").onclick=closeOv;
+  $("again").onclick=again||startGame;$("cl").onclick=closeOv;
 }
 
 // ===== Викторина по физике =====
@@ -333,24 +367,24 @@ const QF=[
 {q:"Что значит «un livre»?",o:["Книга","Свобода","Жизнь","Любовь"],e:"Un livre [ан ливр] это книга. Свобода liberté, жизнь vie, любовь amour."}
 ];
 const QT=[
-{q:"Какой город является столицей Грузии?",o:["Тбилиси","Батуми","Кутаиси","Ереван"],e:"Тбилиси. Батуми морской курорт, Ереван столица Армении."},
-{q:"Какой город является столицей Турции?",o:["Анкара","Стамбул","Анталья","Измир"],e:"Анкара. Стамбул самый большой город, но не столица."},
-{q:"Какой город является столицей Казахстана?",o:["Астана","Алматы","Шымкент","Караганда"],e:"Астана. Алматы крупнейший город и столица до 1997 года."},
-{q:"На какой реке стоит Лиссабон?",o:["Тежу","Дуэро","Эбро","Сена"],e:"Тежу (по-португальски Tejo). Дуэро течёт через Порту, Сена через Париж."},
-{q:"Хачапури это блюдо какой кухни?",o:["Грузинской","Турецкой","Казахской","Армянской"],e:"Грузинской. Хачапури по-аджарски делают в форме лодочки с яйцом."},
-{q:"Где знамениты полёты на воздушных шарах над скальными долинами?",o:["Каппадокия, Турция","Тбилиси, Грузия","Астана, Казахстан","Лиссабон, Португалия"],e:"Каппадокия в Турции."},
-{q:"Какая река протекает через Москву?",o:["Москва-река","Нева","Волга","Ока"],e:"Москва-река, приток Оки."},
-{q:"Что такое Байтерек?",o:["Башня-монумент в Астане","Гора в Грузии","Мост в Стамбуле","Площадь в Москве"],e:"Байтерек башня в Астане, один из символов города."}
+{q:"Что кладут в «лодочку» хачапури по-аджарски прямо перед подачей?",o:["Яйцо и кусочек сливочного масла","Томатный соус","Мёд","Грецкие орехи"],e:"Горячий хачапури украшают яйцом и маслом, а есть его принято, перемешав начинку и отламывая края лодочки."},
+{q:"Что такое чурчхела?",o:["Орехи на нитке, обмакнутые в загустевший виноградный сок","Острый соус из ткемали","Суп из баранины","Сыр, выдержанный в кувшине"],e:"Чурчхела это грузинская сладость: нить с орехами макают в густой виноградный сок с мукой."},
+{q:"Из чего состоит бешбармак, национальное блюдо казахской кухни?",o:["Из отварного мяса и тонких пластов теста","Из плова с изюмом","Из жареной рыбы","Из пельменей в бульоне"],e:"Название переводится как «пять пальцев»: блюдо традиционно едят руками."},
+{q:"Как называется казахский двухструнный щипковый инструмент?",o:["Домбра","Кобыз","Тар","Лютня"],e:"Домбра. Кобыз тоже двухструнный, но смычковый."},
+{q:"Как традиционно варят турецкий кофе?",o:["В джезве на огне или на горячем песке, без фильтрации","В френч-прессе","В капельной кофемашине","Холодным настаиванием"],e:"Мелкий помол варят в джезве, гуща остаётся в чашке. Эта традиция входит в список нематериального наследия ЮНЕСКО."},
+{q:"Чем знамениты дервиши-мевлеви из Турции?",o:["Кружением вокруг своей оси как формой медитации","Прыжками через огонь","Танцем с саблями","Свадебными песнями"],e:"Церемония сема, или танец кружащихся дервишей, также включена в список наследия ЮНЕСКО."},
+{q:"Что такое фаду в Лиссабоне?",o:["Жанр песен о тоске и судьбе","Блюдо из трески","Тип плитки азулежу","Праздничный парад"],e:"Фаду это португальский музыкальный жанр, который особенно любят в Лиссабоне. Его часто связывают с понятием saudade, то есть светлой тоски."},
+{q:"На какой московской станции метро принято тереть нос бронзовой собаке на удачу?",o:["«Площадь Революции»","«Комсомольская»","«Маяковская»","«Курская»"],e:"На «Площади Революции» стоят скульптуры, среди которых пограничник с собакой. Нос собаки отполирован до блеска."}
 ];
 const QC=[
-{q:"Кто написал «Ночь в Лиссабоне»?",o:["Эрих Мария Ремарк","Курт Воннегут","Эрнест Хемингуэй","Габриэль Гарсиа Маркес"],e:"Ремарк. В порту Лиссабона незнакомец отдаёт билеты на пароход тому, кто выслушает его историю."},
-{q:"Кто автор романа «Колыбель для кошки»?",o:["Курт Воннегут","Рэй Брэдбери","Айзек Азимов","Дуглас Адамс"],e:"Курт Воннегут, 1963 год."},
-{q:"Какая фраза повторяется в «Бойне номер пять» после упоминания смерти?",o:["Такие дела","Всё к лучшему","Так тому и быть","Жизнь продолжается"],e:"«Такие дела» (в оригинале «So it goes»)."},
-{q:"Как называется улица, где живут героини «Отчаянных домохозяек»?",o:["Вистерия-лейн","Бейкер-стрит","Вязовая улица","Мейн-стрит"],e:"Wisteria Lane, вымышленная улица в городке Фэйрвью."},
-{q:"Кто рассказывает историю в «Отчаянных домохозяйках»?",o:["Мэри Элис Янг","Сьюзен Майер","Бри Ван де Камп","Габриэль Солис"],e:"Рассказчица Мэри Элис Янг, героиня, которая наблюдает за соседками."},
-{q:"Из какой страны родом Скриптонит?",o:["Казахстан","Россия","Беларусь","Узбекистан"],e:"Скриптонит (Адиль Жалелов) родом из Павлодара, Казахстан."},
-{q:"Какой роман тоже написал Ремарк?",o:["Три товарища","Мастер и Маргарита","1984","Над пропастью во ржи"],e:"«Три товарища», 1936 год."},
-{q:"Что такое боконизм в «Колыбели для кошки»?",o:["Вымышленная религия","Танец","Оружие","Страна"],e:"Религия, построенная на безобидной выдумке, которая помогает людям жить."}
+{q:"Что пережил Курт Воннегут во время войны, и это легло в основу «Бойни номер пять»?",o:["Бомбардировку Дрездена, будучи военнопленным","Высадку в Нормандии","Битву за Британию","Блокаду Ленинграда"],e:"Он был в плену в Дрездене и пережил бомбардировку города, спрятавшись в подвале бойни. Отсюда и название романа."},
+{q:"Что такое «лёд-девять» в «Колыбели для кошки»?",o:["Форма льда, замораживающая воду при контакте","Название ледяной планеты","Самый холодный город мира","Лекарство от старости"],e:"Вымышленное вещество, из-за которого в романе возникает угроза замерзания всей воды на Земле."},
+{q:"Как трафальмадорцы из «Бойни номер пять» воспринимают время?",o:["Видят все моменты сразу, как горную цепь","Не знают, что такое время","Считают время кругом","Живут только настоящим"],e:"Для них прошлое, настоящее и будущее существуют одновременно, и ничего не исчезает."},
+{q:"Как звали Ремарка при рождении?",o:["Эрих Пауль Ремарк","Эрих Мария Ремарк","Пауль Эрих Ремарк","Эрих Карл Ремарк"],e:"Он родился как Эрих Пауль Ремарк, а позже изменил фамилию на «Remarque», а второе имя Мария взял в честь матери."},
+{q:"Что происходит в порту Лиссабона в «Ночи в Лиссабоне»?",o:["Незнакомец отдаёт билеты тому, кто выслушает его историю","Герой ищет пропавшего брата","Двое друзей делят наследство","Капитан продаёт корабль"],e:"Один беженец рассказывает другому свою историю за ночь, а взамен отдаёт билеты на пароход в Америку."},
+{q:"Сколько сезонов выходили «Отчаянные домохозяйки»?",o:["8","5","10","12"],e:"Сериал шёл с 2004 по 2012 год."},
+{q:"Где снимали улицу Вистерия-лейн из «Отчаянных домохозяек»?",o:["На съёмочной площадке студии Universal в Калифорнии","В пригороде Чикаго","В Нью-Йорке","В Лас-Вегасе"],e:"Это декорация Colonial Street на территории Universal Studios, которую использовали во многих фильмах и сериалах."},
+{q:"В каком городе родился Скриптонит?",o:["Павлодар","Алматы","Караганда","Шымкент"],e:"Адиль Жалелов родом из Павлодара."}
 ];
 const MS=(a,b,c)=>s=>s>=7?a:s>=4?b:c;
 
@@ -375,33 +409,51 @@ function startCoffee(){
   pg("g1",v=>a=v);pg("g2",v=>b=v);
   $("srv").onclick=()=>{$("res").innerHTML=a&&b?'<p style="font-size:20px">☕ '+a+' и '+b+' мармелад 🍬</p><p>Предсказание: '+pick(FT)+'. Приятного аппетита! ✨</p>':'<p>Выбери и кофе, и мармелад 🙂</p>'};
 }
-// ===== Созвездие =====
+// ===== Созвездие-сердце =====
 function startStars(){
   openOv("game");
-  const P=[[14,72],[27,46],[41,62],[54,30],[67,52],[80,26],[88,62]];
-  $("mbox").innerHTML='<div id="gw"><svg id="ln"></svg><div id="gh" style="opacity:1;top:10%">Соедини звёзды по порядку от 1 до 7 🌌</div>'+P.map((p,i)=>'<button class="star" style="left:'+p[0]+'%;top:'+p[1]+'%">'+(i+1)+'</button>').join("")+'</div>';
-  let n=0;
+  const P=Array.from({length:12},(_,i)=>{const t=-Math.PI+i*Math.PI/6,x=16*Math.pow(Math.sin(t),3),y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);return[50+x*2.3,50-(y+2.5)*1.9]});
+  $("mbox").innerHTML='<div id="gw"><svg id="ln"></svg><div id="gh" style="opacity:1;top:8%">Соедини звёзды по порядку от 1 до 12, и получится сердце 💖</div>'+P.map((p,i)=>'<button class="star" style="left:'+p[0]+'%;top:'+p[1]+'%">'+(i+1)+'</button>').join("")+'</div>';
+  let n=0;const ln=(a,b)=>'<line x1="'+a[0]+'%" y1="'+a[1]+'%" x2="'+b[0]+'%" y2="'+b[1]+'%" stroke="#ff8fb1" stroke-width="3"/>';
   document.querySelectorAll(".star").forEach((b,i)=>b.onclick=()=>{
     if(i!==n)return;b.classList.add("done");
-    if(n>0)$("ln").insertAdjacentHTML("beforeend",'<line x1="'+P[n-1][0]+'%" y1="'+P[n-1][1]+'%" x2="'+P[n][0]+'%" y2="'+P[n][1]+'%" stroke="#ffe066" stroke-width="3"/>');
-    n++;if(n===P.length)$("gh").textContent="✨ Созвездие собрано! Завтра будет особенный день ✨";
+    if(n>0)$("ln").insertAdjacentHTML("beforeend",ln(P[n-1],P[n]));
+    n++;
+    if(n===P.length){$("ln").insertAdjacentHTML("beforeend",ln(P[P.length-1],P[0]));$("gh").textContent="💖 Сердце готово! Завтра будет особенный день ✨"}
   });
 }
-// ===== Бокс =====
+// ===== Бокс: комбинации под ритм =====
 function startBoxing(){
-  openOv("");let n=0,t=10,on=false,iv;
-  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Боксёрская груша 🥊</h3><p style="margin:4px 0">Бей по груше как можно чаще за 10 секунд. Таймер стартует с первого удара.</p><div style="text-align:center"><button id="bag" style="font-size:110px;background:none;border:0;cursor:pointer;transition:transform .08s">🥊</button><p style="font-size:22px;margin:0">Ударов: <b id="hits">0</b> · ⏱ <b id="bt">10</b></p></div><div id="bres"></div>');
-  const bag=$("bag");
-  bag.onpointerdown=()=>{
-    if(t<=0)return;
-    if(!on){on=true;iv=setInterval(()=>{
-      if(!$("bt")){clearInterval(iv);return}
-      t--;$("bt").textContent=t;
-      if(t<=0){clearInterval(iv);bag.disabled=true;const m=n>=60?"Чемпионка! 🏆":n>=40?"Серьёзный удар! 💪":"Хорошая разминка! 🥊";
-        $("bres").innerHTML='<p style="font-size:20px">Результат: '+n+' ударов. '+m+'</p><button class="btn" id="ag">Ещё раз</button>';$("ag").onclick=startBoxing}
-    },1000)}
-    n++;$("hits").textContent=n;bag.style.transform="scale(.88) rotate("+(n%2?-8:8)+"deg)";setTimeout(()=>bag.style.transform="",70);
+  stopGame();openOv("");
+  const N=24,BEAT=560,LEAD=1700,FALL=1700,HIT=250;
+  const notes=Array.from({length:N},(_,i)=>({t:LEAD+i*BEAT,lane:Math.random()<.5?0:1,done:false}));
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Боксёрская комбинация 🥊</h3><small>Бей левой или правой, когда перчатка доходит до жёлтой линии</small><div id="bx" style="position:relative;height:300px;margin:10px 0;background:#1a1030;border-radius:12px;overflow:hidden"><div style="position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.3)"></div><div style="position:absolute;left:0;right:0;top:262px;border-top:3px solid #ffd43b"></div><div id="bf" style="position:absolute;left:0;right:0;top:10px;text-align:center;font-size:20px;min-height:26px"></div></div><div style="display:flex;gap:10px"><button class="btn" id="bl" style="flex:1;font-size:20px">🤛 Левой</button><button class="btn" id="br" style="flex:1;font-size:20px">Правой 🤜</button></div><p id="bs" style="margin:8px 0 0">Очки: 0 · комбо: 0</p>');
+  const bx=$("bx");let score=0,combo=0,hits=0;
+  notes.forEach(n=>{const d=document.createElement("div");d.textContent=n.lane?"🤜":"🤛";d.style.cssText="position:absolute;top:-50px;font-size:36px;transform:translateX(-50%);left:"+(n.lane?75:25)+"%";bx.appendChild(d);n.el=d});
+  const flash=m=>{const f=$("bf");if(f)f.textContent=m},stat=()=>{const s=$("bs");if(s)s.textContent="Очки: "+score+" · комбо: "+combo};
+  const g=G={raf:0},t0=performance.now();
+  const hit=l=>{
+    const t=performance.now()-t0,n=notes.find(n=>!n.done&&n.lane===l&&Math.abs(t-n.t)<HIT);
+    if(n){n.done=true;n.el.remove();const d=Math.abs(t-n.t);score+=d<90?3:d<170?2:1;combo++;hits++;flash(d<90?"Идеально! 🔥":"Хорошо 👍")}
+    else{combo=0;flash("Мимо 🙈")}
+    stat();
   };
+  $("bl").onpointerdown=()=>hit(0);$("br").onpointerdown=()=>hit(1);
+  (function loop(ts){
+    if(G!==g)return;
+    const t=ts-t0;
+    notes.forEach(n=>{
+      if(n.done)return;
+      if(t>n.t+HIT){n.done=true;n.el.style.opacity=.25;combo=0;flash("Мимо 🙈");stat();return}
+      n.el.style.top=((t-(n.t-FALL))/FALL*262-18)+"px";
+    });
+    if(t>notes[N-1].t+700){
+      stopGame();const r=hits/N,m=r>=.8?"Нокаут! 🏆":r>=.5?"Сильные удары! 💪":"Хорошая разминка! 🥊";
+      $("mbox").innerHTML=card('<h2 style="margin:0 0 8px">Раунд окончен!</h2><p style="font-size:20px;margin:6px 0">Попаданий: <b>'+hits+'</b> из '+N+' · очки: <b>'+score+'</b></p><p>'+m+'</p><button class="btn" id="again">Ещё раунд</button> <button class="btn" id="cl">Закрыть</button>');
+      $("again").onclick=startBoxing;$("cl").onclick=closeOv;return;
+    }
+    g.raf=requestAnimationFrame(loop);
+  })(t0);
 }
 // ===== Банофи =====
 function startBanoffee(){
@@ -417,11 +469,266 @@ function startBanoffee(){
 }
 // ===== Маникюр =====
 function startNails(){
-  openOv("");const C=["#ff6f9f","#c98cff","#ff4d4d","#f5f0e6","#4dc3ff","#ffd43b","#222222","#7be495"];let cur=C[0];
-  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Маникюр 💅</h3><p style="margin:4px 0">Выбери лак и нажимай на ногти</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">'+C.map(c=>'<button class="sw" data-c="'+c+'" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:'+c+';cursor:pointer"></button>').join("")+'</div><div style="display:flex;gap:8px;justify-content:center;align-items:flex-end;margin:16px 0">'+[34,42,46,42,34].map(h=>'<div class="nail" style="width:44px;height:'+(h+20)+'px;border-radius:22px 22px 10px 10px;background:#f3c9b6;cursor:pointer"></div>').join("")+'</div><button class="btn" id="dn">Готово</button><p id="nm"></p>');
-  document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>cur=s.dataset.c);
-  document.querySelectorAll(".nail").forEach(n=>n.onclick=()=>n.style.background=cur);
+  openOv("");const C=["#ff6f9f","#c98cff","#ff4d4d","#f5f0e6","#4dc3ff","#ffd43b","#222222","#7be495"],DC=["✨","💎","🌸","❤️","⭐","🦋"];let tool="c:#ff6f9f";
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Маникюр 💅</h3><p style="margin:4px 0">Выбери лак или украшение, потом нажимай на ногти</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">'+C.map(c=>'<button class="tl" data-t="c:'+c+'" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:'+c+';cursor:pointer"></button>').join("")+'</div><div>'+DC.map(d=>'<button class="chip tl" data-t="d:'+d+'">'+d+'</button>').join("")+'<button class="chip tl" data-t="f">Френч</button></div><div style="display:flex;gap:8px;justify-content:center;align-items:flex-end;margin:16px 0">'+[34,42,46,42,34].map(h=>'<div class="nail" style="position:relative;overflow:hidden;width:44px;height:'+(h+20)+'px;border-radius:22px 22px 10px 10px;background:#f3c9b6;cursor:pointer"></div>').join("")+'</div><button class="btn" id="rs">Очистить</button> <button class="btn" id="dn">Готово</button><p id="nm"></p>');
+  document.querySelectorAll(".tl").forEach(s=>s.onclick=()=>tool=s.dataset.t);
+  document.querySelectorAll(".nail").forEach(n=>n.onclick=()=>{
+    if(tool[0]==="c")n.style.background=tool.slice(2);
+    else if(tool==="f")n.style.background="linear-gradient(#fff 0 26%,#f7d4c4 26%)";
+    else n.insertAdjacentHTML("beforeend",'<span style="position:absolute;left:'+rnd(4,26)+'px;top:'+rnd(4,n.offsetHeight-24)+'px;font-size:15px">'+tool.slice(2)+'</span>');
+  });
+  $("rs").onclick=()=>document.querySelectorAll(".nail").forEach(n=>{n.style.background="#f3c9b6";n.innerHTML=""});
   $("dn").onclick=()=>$("nm").textContent=pick(["Идеально! Мастера отдыхают 💅","Какой цвет! Хочется так же 😍","Сияет! 💖"]);
+}
+// ===== Сбор ягод =====
+function startBerries(){
+  stopGame();openOv("game");
+  $("mbox").innerHTML='<div id="gw" style="background:linear-gradient(#2d6a4f,#1b4332)"><div id="hud">🫐 <b id="sc">0</b> &nbsp; ⏱ <b id="tm">30</b></div><div id="gh">Нажимай на ягоды, пока они не исчезли. Пчёлы 🐝 отнимают очки!</div></div>';
+  const gw=$("gw"),W=innerWidth,H=innerHeight,g=G={raf:0,iv:0,sp:0};let s=0,t=30;
+  setTimeout(()=>{const h=$("gh");if(h)h.style.opacity=0},3000);
+  g.sp=setInterval(()=>{
+    const bee=Math.random()<.18,d=document.createElement("div");
+    d.className="gi";d.textContent=bee?"🐝":pick(["🍓","🫐","🍒","🍇","🍓","🫐"]);
+    d.style.cssText="left:"+rnd(10,W-60)+"px;top:"+rnd(80,H-100)+"px;font-size:46px;cursor:pointer;animation:pop .25s both";
+    d.onpointerdown=e=>{e.stopPropagation();s=Math.max(0,s+(bee?-2:1));$("sc").textContent=s;d.remove()};
+    gw.appendChild(d);setTimeout(()=>d.remove(),1700);
+  },520);
+  g.iv=setInterval(()=>{t--;const e=$("tm");if(e)e.textContent=t;if(t<=0)endGame(s,startBerries)},1000);
+}
+// ===== Лазер =====
+function startLaser(){
+  openOv("");
+  const LV=[{m:[[170,150]],t:[300,60]},{m:[[110,150],[280,70]],t:[370,200]},{m:[[90,150],[200,60],[330,150]],t:[330,250]}],L=[20,150],HH=28,R=14;
+  let lv=0,ang=[];
+  function trace(){
+    let p=L.slice(),d=[1,0],pts=[p.slice()],hit=false,last=-1;const M=LV[lv].m,T=LV[lv].t;
+    for(let k=0;k<=M.length&&!hit;k++){
+      let best=null;
+      M.forEach((c,i)=>{
+        if(i===last)return;const a=ang[i]*Math.PI/180,u=[Math.cos(a),Math.sin(a)];
+        const A=[c[0]-u[0]*HH,c[1]-u[1]*HH],e=[2*u[0]*HH,2*u[1]*HH],den=d[0]*e[1]-d[1]*e[0];
+        if(Math.abs(den)<1e-9)return;
+        const w=[A[0]-p[0],A[1]-p[1]],t=(w[0]*e[1]-w[1]*e[0])/den,s=(w[0]*d[1]-w[1]*d[0])/den;
+        if(t>1e-6&&s>=0&&s<=1&&(!best||t<best.t))best={t,i,u};
+      });
+      const end=best?best.t:700,tt=Math.max(0,Math.min(end,(T[0]-p[0])*d[0]+(T[1]-p[1])*d[1])),q=[p[0]+d[0]*tt,p[1]+d[1]*tt];
+      if(Math.hypot(T[0]-q[0],T[1]-q[1])<R){pts.push(q);hit=true;break}
+      p=[p[0]+d[0]*end,p[1]+d[1]*end];pts.push(p.slice());
+      if(!best)break;
+      const u=best.u,dot=d[0]*u[0]+d[1]*u[1];d=[2*dot*u[0]-d[0],2*dot*u[1]-d[1]];last=best.i;
+    }
+    return{pts,hit};
+  }
+  function draw(){
+    const M=LV[lv].m,T=LV[lv].t,r=trace();
+    $("lsv").innerHTML='<rect x="6" y="141" width="16" height="18" rx="3" fill="#888"/><polyline points="'+r.pts.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="#ff3355" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #ff3355)"/>'+M.map((c,i)=>{const a=ang[i]*Math.PI/180;return '<line x1="'+(c[0]-Math.cos(a)*HH)+'" y1="'+(c[1]-Math.sin(a)*HH)+'" x2="'+(c[0]+Math.cos(a)*HH)+'" y2="'+(c[1]+Math.sin(a)*HH)+'" stroke="#8fe3ff" stroke-width="5" stroke-linecap="round"/>'}).join("")+'<circle cx="'+T[0]+'" cy="'+T[1]+'" r="'+R+'" fill="'+(r.hit?"#4cd964":"none")+'" stroke="#ffd43b" stroke-width="3"/><circle cx="'+T[0]+'" cy="'+T[1]+'" r="5" fill="#ffd43b"/>';
+    $("lm").textContent=r.hit?(lv<2?"Попадание! 🎯":"Лазер настроен! 🎉 Угол падения равен углу отражения, на этом держится вся оптика 🔬"):"";
+    $("nx2").style.display=r.hit&&lv<2?"inline-block":"none";
+  }
+  function build(){
+    const M=LV[lv].m;ang=M.map(()=>0);
+    $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Настрой лазер 🔦 (уровень '+(lv+1)+' из 3)</h3><small>Крути зеркала, чтобы луч попал в мишень</small><svg id="lsv" viewBox="0 0 400 300" style="width:100%;background:#0b0b1e;border-radius:12px;margin:8px 0"></svg>'+M.map((c,i)=>'<div>Зеркало '+(i+1)+': <b id="av'+i+'">0</b>°<input type="range" min="-90" max="90" step="1" value="0" data-i="'+i+'" style="width:100%"></div>').join("")+'<p id="lm" style="font-size:18px;margin:8px 0"></p><button class="btn" id="nx2" style="display:none">Дальше</button>');
+    document.querySelectorAll("input[type=range]").forEach(s=>s.oninput=()=>{ang[+s.dataset.i]=+s.value;$("av"+s.dataset.i).textContent=s.value;draw()});
+    $("nx2").onclick=()=>{lv++;build()};draw();
+  }
+  build();
+}
+// ===== Шифр-кроссворд =====
+function startCipher(){
+  openOv("");
+  const S={1:"П",2:"Р",3:"Е",4:"К",5:"А",6:"С",7:"Н",8:"Я",9:"В",10:"О",11:"Л",12:"У",13:"М"};
+  const TOP=[[1,2,3,4,2,5,6,7,5,8],[1,5,2,5,0,9],[1,10,11,12,13,2,5,4,3]];
+  const CL=[["Жена Джигана",[10,4,6,5,7,5]],["Муж Утяшевой",[9,10,11,8]],["Жена Агутина",[9,5,2,12,13]],["Сестра Бузовой",[5,7,7,5]],["Муж Подольской",[1,2,3,6,7,8,4,10,9]]];
+  const my={};let sel=0;
+  const row=a=>'<div class="cr">'+a.map(n=>n?'<div class="cc" data-n="'+n+'"><b></b><i>'+n+'</i></div>':'<div class="cg"></div>').join("")+'</div>';
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Расшифруй фразу 🔐</h3><small>Одинаковые цифры это одинаковые буквы. Угадай имена по подсказкам, нажми на клетку и выбери букву.</small><div id="cw">'+TOP.map(row).join("")+CL.map(c=>'<div class="cl">'+c[0]+'</div>'+row(c[1])).join("")+'</div><div id="kb">'+"АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЫЬЭЮЯ".split("").map(l=>'<button class="chip">'+l+'</button>').join("")+'</div><button class="btn" id="ck">Проверить</button> <button class="btn" id="hn">Подсказка</button><p id="cm"></p>');
+  const paint=()=>document.querySelectorAll(".cc").forEach(c=>{const n=+c.dataset.n;c.firstChild.textContent=my[n]||"";c.classList.toggle("sel",n===sel);c.classList.remove("bad")});
+  document.querySelectorAll(".cc").forEach(c=>c.onclick=()=>{sel=+c.dataset.n;paint()});
+  document.querySelectorAll("#kb .chip").forEach(b=>b.onclick=()=>{if(sel){my[sel]=b.textContent;paint()}});
+  $("hn").onclick=()=>{const w=Object.keys(S).filter(n=>my[n]!==S[n]);if(w.length){const n=pick(w);my[n]=S[n];sel=+n;paint()}};
+  $("ck").onclick=()=>{
+    const w=Object.keys(S).filter(n=>my[n]!==S[n]);
+    if(!w.length){$("cm").textContent="Всё верно! 🎉 Фраза расшифрована: ПРЕКРАСНАЯ ПАРА В ПОЛУМРАКЕ";return}
+    const bad=w.filter(n=>my[n]);
+    document.querySelectorAll(".cc").forEach(c=>c.classList.toggle("bad",bad.includes(c.dataset.n)));
+    $("cm").textContent=bad.length?"Красные клетки неверные, подумай ещё 🤔":"Пока не все буквы расставлены, продолжай 🙂";
+  };
+}
+// ===== Wordle по-французски =====
+const WD={AVION:"самолёт",CHAUD:"горячий",CHIEN:"собака",FEMME:"женщина, жена",FLEUR:"цветок",FRERE:"брат",FROID:"холодный",FRUIT:"фрукт",HOMME:"мужчина",JAUNE:"жёлтый",LIVRE:"книга",MERCI:"спасибо",NUAGE:"облако",ORAGE:"гроза",PLAGE:"пляж",PLUIE:"дождь",POMME:"яблоко",ROUGE:"красный",ROUTE:"дорога",SALUT:"привет",SOEUR:"сестра",SUCRE:"сахар",TABLE:"стол",TRAIN:"поезд",VERRE:"стакан",VILLE:"город",FILLE:"девочка, дочь",AMOUR:"любовь",PIANO:"пианино",ECOLE:"школа",PARIS:"Париж",BLEUE:"синяя",NEIGE:"снег",LAPIN:"кролик",TARTE:"пирог"};
+function wscore(g,w){const r=Array(5).fill("x"),c={};for(let i=0;i<5;i++)if(g[i]===w[i])r[i]="g";else c[w[i]]=(c[w[i]]||0)+1;for(let i=0;i<5;i++)if(r[i]==="x"&&c[g[i]]>0){r[i]="y";c[g[i]]--}return r}
+let wkd=null;
+window.addEventListener("keydown",e=>{if(wkd&&$("wg"))wkd(e)});
+function startWordle(){
+  openOv("");
+  let w,rows,cur,over,keys;
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Wordle по-французски 🔤</h3><small>Угадай французское слово из 5 букв за 6 попыток. Буквы без акцентов.</small><div id="wg" style="margin:10px 0"></div><div id="wm" style="min-height:44px;margin:6px 0"></div><div id="wk"></div><button class="btn" id="wn" style="margin-top:10px">Новое слово</button>');
+  const R={x:0,y:1,g:2},msg=m=>$("wm").innerHTML=m;
+  function render(){
+    $("wg").innerHTML=Array.from({length:6},(_,i)=>{const gs=rows[i]||(i===rows.length?cur:""),sc=rows[i]?wscore(rows[i],w):null;return '<div class="wr">'+Array.from({length:5},(_,j)=>'<div class="wt '+(sc?sc[j]:"")+'">'+(gs[j]||"")+'</div>').join("")+'</div>'}).join("");
+    $("wk").innerHTML=["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,ri)=>'<div class="wr">'+(ri===2?'<button class="wkb" data-k="E">⏎</button>':"")+r.split("").map(l=>'<button class="wkb '+(keys[l]||"")+'" data-k="'+l+'">'+l+'</button>').join("")+(ri===2?'<button class="wkb" data-k="B">⌫</button>':"")+'</div>').join("");
+  }
+  function press(k){
+    if(over)return;
+    if(k==="B")cur=cur.slice(0,-1);
+    else if(k==="E"){
+      if(cur.length<5){msg("Нужно 5 букв");return}
+      const sc=wscore(cur,w);rows.push(cur);
+      sc.forEach((s,j)=>{const l=cur[j];if(!keys[l]||R[s]>R[keys[l]])keys[l]=s});
+      if(cur===w){over=true;msg("Браво! 🎉 <b>"+w+"</b> значит «"+WD[w]+"»")}
+      else if(rows.length===6){over=true;msg("Слово было <b>"+w+"</b>: «"+WD[w]+"». Попробуй ещё! 💪")}
+      else msg("");
+      cur="";
+    }else if(cur.length<5){cur+=k;msg("")}
+    render();
+  }
+  const init=()=>{w=pick(Object.keys(WD));rows=[];cur="";over=false;keys={};msg("");render()};
+  $("wk").onclick=e=>{const k=e.target.dataset.k;if(k)press(k)};
+  $("wn").onclick=init;
+  wkd=e=>{const k=e.key;if(k==="Enter")press("E");else if(k==="Backspace")press("B");else if(/^[a-zA-Z]$/.test(k))press(k.toUpperCase())};
+  init();
+}
+// ===== Физическая лаборатория =====
+const LAB={
+circuit:{t:"Электрическая цепь ⚡",s:[["U","Напряжение, В",1,12,1,6],["R1","Резистор R1, Ом",1,50,1,10],["R2","Резистор R2, Ом",1,50,1,20],["M","Соединение: 0 последовательное, 1 параллельное",0,1,1,0]],
+ info:v=>{const R=v.M?v.R1*v.R2/(v.R1+v.R2):v.R1+v.R2,I=v.U/R;return (v.M?"Параллельное":"Последовательное")+" соединение. Общее сопротивление "+R.toFixed(1)+" Ом, ток "+I.toFixed(2)+" А, мощность "+(v.U*I).toFixed(1)+" Вт. Закон Ома: I = U / R."},
+ draw:(c,v,t)=>{
+  const R=v.M?v.R1*v.R2/(v.R1+v.R2):v.R1+v.R2,I=v.U/R,b=Math.min(1,I/2);
+  const W=pts=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()};
+  c.lineWidth=3;c.strokeStyle="#8fe3ff";c.setLineDash([8,6]);c.lineDashOffset=-t*I*25;
+  W([[40,70],[40,110]]);W([[40,150],[40,190],[360,190],[360,150]]);W([[360,110],[360,70]]);
+  const boxes=[];
+  if(!v.M){W([[40,70],[130,70]]);W([[170,70],[210,70]]);W([[250,70],[360,70]]);boxes.push([130,70,"R1"],[210,70,"R2"])}
+  else{W([[40,70],[110,70],[110,110],[150,110]]);W([[190,110],[230,110],[230,70]]);W([[110,70],[150,70]]);W([[190,70],[360,70]]);boxes.push([150,70,"R1"],[150,110,"R2"])}
+  c.setLineDash([]);c.lineWidth=2;c.strokeStyle="#fff";c.fillStyle="#fff";c.font="12px system-ui";
+  boxes.forEach(x=>{c.strokeRect(x[0],x[1]-10,40,20);c.fillText(x[2],x[0]+12,x[1]+4)});
+  c.beginPath();c.moveTo(28,110);c.lineTo(52,110);c.moveTo(34,118);c.lineTo(46,118);c.lineWidth=4;c.stroke();
+  c.fillText("U = "+v.U+" В",58,118);
+  c.beginPath();c.arc(360,130,20,0,7);c.fillStyle="rgba(255,220,80,"+(.1+.9*b)+")";c.shadowColor="#ffd43b";c.shadowBlur=30*b;c.fill();c.shadowBlur=0;c.strokeStyle="#fff";c.lineWidth=2;c.stroke();
+ }},
+pend:{t:"Маятник 🕰️",s:[["L","Длина нити, м",0.2,3,0.1,1],["g","g, м/с² (Луна 1,6; Земля 9,8; Юпитер 25)",1.5,25,0.1,9.8],["A","Начальный угол, °",5,40,1,20]],
+ info:v=>"Период T = 2π√(L/g) = "+(2*Math.PI*Math.sqrt(v.L/v.g)).toFixed(2)+" с (для малых углов). Масса груза на период не влияет.",
+ draw:(c,v,t)=>{const th=v.A*Math.PI/180*Math.cos(Math.sqrt(v.g/v.L)*t),L=v.L*60,x=200+L*Math.sin(th),y=30+L*Math.cos(th);c.fillStyle="#888";c.fillRect(170,24,60,6);c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(200,30);c.lineTo(x,y);c.stroke();c.fillStyle="#ffd43b";c.beginPath();c.arc(x,y,14,0,7);c.fill()}},
+spr:{t:"Пружина 🌀",s:[["m","Масса груза, кг",0.1,2,0.1,0.5],["k","Жёсткость пружины, Н/м",5,50,1,20],["A","Амплитуда, см",1,8,1,4]],
+ info:v=>{const T=2*Math.PI*Math.sqrt(v.m/v.k);return "Период T = 2π√(m/k) = "+T.toFixed(2)+" с, частота "+(1/T).toFixed(2)+" Гц. Тяжелее груз — колебания медленнее, жёстче пружина — быстрее."},
+ draw:(c,v,t)=>{const y=110+v.m*25+v.A*5*Math.cos(Math.sqrt(v.k/v.m)*t);c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(200,10);for(let i=1;i<=12;i++)c.lineTo(200+(i%2?14:-14),10+(y-10)*i/12);c.lineTo(200,y);c.stroke();c.fillStyle="#c98cff";c.fillRect(170,y,60,30);c.fillStyle="#888";c.fillRect(150,4,100,6)}},
+proj:{t:"Бросок под углом 🏹",s:[["a","Угол, °",5,85,1,45],["v","Начальная скорость, м/с",5,30,1,20]],
+ info:v=>{const a=v.a*Math.PI/180,g=9.8;return "Дальность "+(v.v*v.v*Math.sin(2*a)/g).toFixed(1)+" м, максимальная высота "+(v.v*v.v*Math.pow(Math.sin(a),2)/(2*g)).toFixed(1)+" м, время полёта "+(2*v.v*Math.sin(a)/g).toFixed(1)+" с. Дальше всего летит при 45°."},
+ draw:(c,v,t)=>{
+  const a=v.a*Math.PI/180,g=9.8,s=3.4,tf=2*v.v*Math.sin(a)/g,P=q=>[20+v.v*Math.cos(a)*q*s,220-(v.v*Math.sin(a)*q-4.9*q*q)*s];
+  c.strokeStyle="#555";c.lineWidth=2;c.beginPath();c.moveTo(0,220);c.lineTo(400,220);c.stroke();
+  c.strokeStyle="#8fe3ff";c.setLineDash([5,5]);c.beginPath();for(let q=0;q<=tf;q+=.05){const p=P(q);q?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])}c.stroke();c.setLineDash([]);
+  const p=P(Math.min(tf,t%(tf+.8)));c.fillStyle="#ff6f9f";c.beginPath();c.arc(p[0],p[1],8,0,7);c.fill();
+ }},
+inc:{t:"Наклонная плоскость ⛰️",s:[["a","Угол наклона, °",0,60,1,30],["u","Коэффициент трения μ",0,1,0.05,0.3]],
+ info:v=>{const a=v.a*Math.PI/180,ac=9.8*(Math.sin(a)-v.u*Math.cos(a));return ac>0?"Ускорение a = g(sinθ − μ·cosθ) = "+ac.toFixed(2)+" м/с². Блок скользит вниз.":"Трение удерживает блок: tgθ ≤ μ, ускорение равно нулю."},
+ draw:(c,v,t)=>{
+  const a=v.a*Math.PI/180,ac=9.8*(Math.sin(a)-v.u*Math.cos(a)),A=[40,210],B=[40+220*Math.cos(a),210],C=[B[0],210-220*Math.sin(a)];
+  c.fillStyle="#3a3358";c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.lineTo(C[0],C[1]);c.closePath();c.fill();c.stroke();
+  let s=100;if(ac>0){const tt=Math.sqrt(2*170/(ac*8)),u=t%(tt+.6);s=30+Math.min(170,4*ac*u*u)}
+  c.save();c.translate(C[0]-s*Math.cos(a),C[1]+s*Math.sin(a));c.rotate(-a);c.fillStyle="#ffd43b";c.fillRect(-16,-22,32,22);c.restore();
+ }},
+wav:{t:"Волны и биения 🌊",s:[["a","Частота волны 1, Гц",1,6,0.1,3],["b","Частота волны 2, Гц",1,6,0.1,3.5]],
+ info:v=>"Волны складываются (суперпозиция). Разность частот "+Math.abs(v.a-v.b).toFixed(1)+" Гц: чем она меньше, тем длиннее «биения». При равных частотах волны усиливают друг друга.",
+ draw:(c,v,t)=>{
+  const w=(f,x)=>Math.sin(2*Math.PI*f*(x/200-t*.4));
+  [[40,"#8fe3ff",v.a],[100,"#ff6f9f",v.b]].forEach(r=>{c.strokeStyle=r[1];c.lineWidth=2;c.beginPath();for(let x=0;x<=400;x+=2){const y=r[0]-w(r[2],x)*18;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()});
+  c.strokeStyle="#ffd43b";c.lineWidth=3;c.beginPath();for(let x=0;x<=400;x+=2){const y=180-(w(v.a,x)+w(v.b,x))*20;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ }}
+};
+function startLab(k){
+  const E=LAB[k];stopGame();openOv("");
+  const v={};E.s.forEach(s=>v[s[0]]=s[5]);
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 6px">'+E.t+'</h3><canvas id="lc" width="400" height="240" style="width:100%;background:#0b0b1e;border-radius:12px"></canvas>'+E.s.map(s=>'<div style="margin-top:8px;font-size:14px">'+s[1]+': <b id="lv_'+s[0]+'">'+s[5]+'</b><input type="range" data-k="'+s[0]+'" min="'+s[2]+'" max="'+s[3]+'" step="'+s[4]+'" value="'+s[5]+'" style="width:100%"></div>').join("")+'<p id="li" style="margin:10px 0 0;font-size:15px"></p>');
+  const c=$("lc").getContext("2d"),g=G={raf:0};
+  document.querySelectorAll("#mbox input[type=range]").forEach(i=>i.oninput=()=>{v[i.dataset.k]=+i.value;$("lv_"+i.dataset.k).textContent=i.value;$("li").textContent=E.info(v)});
+  $("li").textContent=E.info(v);
+  const t0=performance.now();
+  (function loop(ts){if(G!==g)return;c.clearRect(0,0,400,240);E.draw(c,v,(ts-t0)/1000);g.raf=requestAnimationFrame(loop)})(t0);
+}
+// ===== Клуб романтики (6 глав, по одной в день) =====
+function startClub(){
+  const N={
+  a:{w:"💁‍♀️",t:"Меня зовут Алина, и я не такая, как другие девочки. Я пью кофе без сахара, слушаю рок и вообще попала в «Клуб романтики» совершенно случайно. Ну, почти случайно. Ладно, меня записала подруга.",c:[["Сесть в уголок с видом «мне всё равно»","b",{p:1}],["Улыбнуться и пойти знакомиться","b",{}]]},
+  b:{w:"🎓",t:"В клубе трое. Виталик вернулся из академа и до сих пор ищет аудиторию. Серж с гитарой делает вид, что никого не замечает. А Сергей, вроде преподаватель математики, вроде просто ровный человек, разливает чай.",c:[["Подойти к Виталику","v",{v:1}],["Подойти к Сержу","g",{g:1}],["Подойти к Сергею","m",{m:1}]]},
+  v:{w:"🧑‍🎓",t:"— Привет! Я Виталик. Вернулся из академа, пока разбираюсь, как работает расписание. Ты не знаешь, где сейчас пара? Хотя... ладно, я просто пришёл.",c:[["Показать расписание в телефоне","END",{v:2}],["«Я вообще не хожу по расписанию, я не такая, как все»","END",{p:1}]]},
+  g:{w:"🎸",t:"— Не мешай, я настраиваю гитару. Хотя ладно, слушай. Это новая песня. Она про меня.",c:[["Похвалить: «Красиво получилось»","END",{g:2}],["«Обожаю такой рок, попсу вообще не слушаю»","END",{g:1,p:1}]]},
+  m:{w:"➗",t:"— Чай будешь? Я Сергей. Веду матанализ у младших, но тут я просто человек с чайником. Если что-то непонятно, спрашивай.",c:[["Попросить объяснить производную на салфетке","END",{m:2}],["«Не люблю чай, я не такая, как другие»","END",{p:1}]]},
+  e:{w:"🎟️",t:"Второй день. Ведущий объявляет вечер: каждый тянет билет с заданием. Тебе выпало: «Расскажи, чем ты занимаешься вне универа».",c:[["Рассказать про кофе, мармелад и банофи","f",{m:1,v:1}],["Показать удар левой и правой (бокс)","f",{g:1,m:1}],["«У меня нет хобби, я загадочная»","f",{p:2}]]},
+  f:{w:"😬",t:"Виталик пролил чай на ноты Сержа. Серж закатил глаза. Сергей спокойно достал салфетки и сказал, что вероятность такого события, вообще-то, была высокой.",c:[["Встать на сторону Виталика","END",{v:2,g:-1}],["Поддержать Сержа","END",{g:2,v:-1,p:1}],["Предложить спеть вместе, раз гитара цела","END",{g:1,v:1,m:1}]]},
+  r:{w:"🎸",t:"Серж репетирует в клубной комнате и не пускает никого без пропуска. Пропуск, по его словам, это «понимание музыки». Виталик за дверью объясняет, что он менеджер группы, хотя группы пока нет.",c:[["Постучать и сказать Сержу, что принесла бамбл","r2",{g:1}],["Помочь Виталику составить «менеджерский план»","r2",{v:2}],["Спросить Сергея, можно ли занять комнату для математики","r2",{m:1}]]},
+  r2:{w:"🥁",t:"Все оказываются внутри. Серж играет что-то похожее на рок. Виталик записывает «риффы» в тетрадь. Сергей находит в песне размер 7/8 и тихо радуется.",c:[["Подпевать громче всех, ведь «я же не такая, как другие»","END",{p:1,g:1}],["Предложить спеть дуэтом с Сержем","END",{g:2}],["Похвалить Сергея за математический слух","END",{m:2}],["Предложить Виталику сыграть на бубне","END",{v:2}]]},
+  t:{w:"📐",t:"Сергей зовёт всех на открытое занятие по математике «для души». Ты заявляешь, что обожаешь математику. Это почти правда: ты любишь, когда у задачи красивый ответ.",c:[["Сесть в первом ряду и честно задавать вопросы","t2",{m:2}],["Сидеть с умным видом и кивать","t2",{p:1}],["Позвать с собой Виталика, пусть вспомнит, как учиться","t2",{v:1,m:1}]]},
+  t2:{w:"📝",t:"Задача оказывается про вероятность. Виталик решает её с третьей попытки и сияет. Серж говорит, что вероятность того, что он будет слушать, примерно ноль, но слушает.",c:[["Сказать Виталику: «Ты молодец»","END",{v:2}],["Спросить Сержа, как он пришёл к таким цифрам","END",{g:1,m:1}],["Сказать, что решила бы быстрее, но «не хочу выпендриваться»","END",{p:2}]]},
+  c:{w:"☕",t:"Клуб идёт в кофейню с мармеладом. Ты заказываешь бамбл, потому что это идеально: кофе с апельсиновым соком, и ты вообще не следишь за модой. Виталик заказывает то же самое, чтобы не ошибиться.",c:[["Объяснить Виталику вкусы мармелада","c2",{v:2}],["Поспорить с Сержем, что лучше: эспрессо или бамбл","c2",{g:2}],["Спросить Сергея, как посчитать чаевые в уме","c2",{m:2}]]},
+  c2:{w:"🍰",t:"Официант приносит банофи. Ты пробуешь и понимаешь, что нашла главную любовь вечера. Все трое тянутся за ложкой.",c:[["Отдать ложку Виталику","END",{v:2}],["Сказать Сержу: «Попроси свою ложку»","END",{g:1,p:1}],["Разделить банофи на четверых поровну, как учит математика","END",{m:2}],["Съесть всё самой, ведь я не такая, как другие!","END",{p:2}]]},
+  q:{w:"🌙",t:"Завтра большой день, и клуб устраивает вечер на крыше. Звёзды, чай, гитара и расписание на семестр. Ты понимаешь, что за эти дни привыкла ко всем троим.",c:[["Подойти к Виталику","q2",{v:1}],["Подойти к Сержу","q2",{g:1}],["Подойти к Сергею","q2",{m:1}],["Остаться одной и смотреть на звёзды","q2",{}]]},
+  q2:{w:"⭐",t:"Пора сказать, чего ты хочешь. Можно признаться, можно пошутить, а можно просто сказать «спасибо».",c:[["Признаться тому, с кем вы стали ближе всего","FIN",{}],["Сказать «спасибо» всем и остаться друзьями","FIN",{f:1}]]}
+  };
+  const E={
+  v:["📚","Виталик подарил тебе расписание на семестр с нарисованным сердечком. Он всё ещё путается в аудиториях, но к тебе дорогу нашёл. Милая и неловкая любовь."],
+  g:["🎸","Серж посвятил тебе песню. Она всё равно оказалась про него, но припев про тебя, а это уже прогресс. Любовь с гитарными риффами и характером."],
+  m:["➗","Сергей предложил выпить чай и решить задачу на двоих. Всё ровно, спокойно и честно, как хорошая теорема."],
+  p:["🍬","Ты так старательно доказывала, что не такая, как другие, что все решили, что ты просто устала. Алина, можно быть собой: ты и так классная. Хэппи-энд: вы все идёте на кофе, мармелад и банофи."],
+  f:["🤝","Вы остались компанией: ты, Виталик с расписанием, Серж с гитарой и Сергей с чаем. Это тоже хорошая любовь, и она никуда не денется."]
+  };
+  const CS=["a","e","r","t","c","q"],CHD={"2026-11-30":1,"2026-12-01":2,"2026-12-02":3,"2026-12-03":4,"2026-12-04":5,"2026-12-05":6};
+  const chn=CHD[today]||1;
+  let saved={};try{saved=JSON.parse(localStorage.getItem("clubD")||"{}")}catch(e){}
+  let d={v:0,g:0,m:0,p:0,f:0};
+  const total=()=>{const t={v:0,g:0,m:0,p:0,f:0};for(const k in saved)if(+k!==chn)for(const x in saved[k])t[x]=(t[x]||0)+saved[k][x];for(const x in d)t[x]+=d[x];return t};
+  const stats=()=>{const t=total();return '<small>Глава '+chn+' из 6 · Виталик ❤️ '+t.v+' · Серж ❤️ '+t.g+' · Сергей ❤️ '+t.m+' · пикми-уровень '+t.p+'</small>'};
+  const save=()=>{saved[chn]=d;try{localStorage.setItem("clubD",JSON.stringify(saved))}catch(e){}};
+  function show(id){
+    if(id==="END"){
+      save();
+      $("mbox").innerHTML=card(stats()+'<div style="font-size:40px">🎬</div><h3 style="margin:6px 0">Глава '+chn+' завершена</h3><p>'+(chn<6?"Продолжение завтра. Загляни на сайт, и новая глава будет ждать тебя ✨":"")+'</p><button class="btn" id="again">Перепройти главу</button> <button class="btn" id="cl">Закрыть</button>');
+      $("again").onclick=startClub;$("cl").onclick=closeOv;return;
+    }
+    if(id==="FIN"){
+      save();const t=total(),k=t.f?"f":t.p>=6?"p":[["m",t.m],["v",t.v],["g",t.g]].sort((a,b)=>b[1]-a[1])[0][0];
+      $("mbox").innerHTML=card(stats()+'<div style="font-size:40px">'+E[k][0]+'</div><h3 style="margin:6px 0">Финал</h3><p>'+E[k][1]+'</p><button class="btn" id="again">Перепройти главу</button> <button class="btn" id="cl">Закрыть</button>');
+      $("again").onclick=startClub;$("cl").onclick=closeOv;return;
+    }
+    const n=N[id];
+    $("mbox").innerHTML=card(stats()+'<div style="font-size:40px">'+n.w+'</div><p>'+n.t+'</p>'+n.c.map((c,i)=>'<button class="opt" data-i="'+i+'">'+c[0]+'</button>').join(""));
+    document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const c=n.c[+b.dataset.i];for(const k in c[2])d[k]+=c[2][k];show(c[1])});
+  }
+  openOv("");show(CS[chn-1]);
+}
+// ===== Плюрибус: угадай мысль =====
+function startMind(){
+  openOv("");
+  const IT=[["Кот","🐱","live a k pr"],["Собака","🐶","live a k"],["Сова из Duolingo","🦉","live a fly"],["Цветы","🌸","live p u"],["Кофе","☕","ed d w"],["Бамбл","🍊","ed d s"],["Мармелад","🍬","ed s"],["Банофи","🍰","ed s dess"],["Хачапури","🧀","ed w"],["Книга","📖","b"],["Самолёт","✈️","t fly"],["Чемодан","🧳","t"],["Гитара","🎸","m str"],["Пианино","🎹","m"],["Боксёрские перчатки","🥊","x"],["Лак для ногтей","💅","u"],["Маятник","🕰️","c"],["Лазер","🔦","c e"],["Лампочка","💡","c e"],["Телефон","📱","e"],["Ноутбук","💻","e"],["Лиссабон","🏙️","l t"],["Пляж","🏖️","l"]].map(x=>({n:x[0],e:x[1],f:x[2].split(" ")}));
+  const QS=[["Это живое?","live"],["Это животное?","a"],["Это растение?","p"],["Это можно съесть или выпить?","ed"],["Это напиток?","d"],["Это сладкое?","s"],["Это обычно горячее?","w"],["Это место?","l"],["Это связано с путешествиями?","t"],["Это можно читать?","b"],["Это связано с музыкой?","m"],["Это связано со спортом?","x"],["Это связано с наукой или физикой?","c"],["Это про красоту и внешний вид?","u"],["Это работает от электричества?","e"],["Это можно погладить?","k"],["Оно мурлычет?","pr"],["Это летает?","fly"],["У этого есть струны?","str"],["Это десерт-пирог?","dess"]];
+  let rem,used;
+  const card2=h=>$("mbox").innerHTML=card('<h3 style="margin:0 0 6px">Плюрибус 🧠</h3>'+h);
+  function start(){
+    rem=IT.slice();used=[];
+    card2('<p>Мы это все. Мы читаем твои мысли.</p><p>Загадай что-нибудь: животное, еду, предмет или место, и отвечай на наши вопросы честно.</p><button class="btn" id="go">Мы готовы</button>');
+    $("go").onclick=ask;
+  }
+  function pickQ(){let best=null,bd=1e9;QS.forEach(q=>{if(used.includes(q[1]))return;const y=rem.filter(i=>i.f.includes(q[1])).length,n=rem.length-y;if(y&&n&&Math.abs(y-n)<bd){bd=Math.abs(y-n);best=q}});return best}
+  function ask(){
+    if(!rem.length)return lose();
+    const q=pickQ();
+    if(!q||rem.length===1||used.length>=14)return guess(0);
+    card2('<small>Вопрос '+(used.length+1)+'</small><p style="font-size:19px;margin:8px 0 14px">'+q[0]+'</p><button class="btn" data-a="1">Да</button> <button class="btn" data-a="0">Нет</button> <button class="btn" data-a="2">Не знаю</button>');
+    document.querySelectorAll("#mbox [data-a]").forEach(b=>b.onclick=()=>{
+      const a=b.dataset.a;used.push(q[1]);
+      if(a==="1")rem=rem.filter(i=>i.f.includes(q[1]));else if(a==="0")rem=rem.filter(i=>!i.f.includes(q[1]));
+      ask();
+    });
+  }
+  function guess(i){
+    if(i>=rem.length)return lose();
+    const it=rem[i];
+    card2('<p>Мы знаем... Ты загадала:</p><div style="font-size:44px;text-align:center">'+it.e+'</div><p style="font-size:20px;text-align:center;margin:6px 0 14px"><b>'+it.n+'</b>?</p><button class="btn" id="y">Да, угадали</button> <button class="btn" id="n">Нет</button>');
+    $("y").onclick=()=>{card2('<p style="font-size:20px">Мы знали. Мы всегда знаем 😌</p><button class="btn" id="a">Ещё раз</button>');$("a").onclick=start};
+    $("n").onclick=()=>guess(i+1);
+  }
+  function lose(){card2('<p style="font-size:20px">Мы сдаёмся: такого нет в нашем общем разуме. Ты победила! 🏆</p><button class="btn" id="a">Ещё раз</button>');$("a").onclick=start}
+  start();
 }
 // ===== Расписание активностей по дням (по Москве) =====
 const physMsg=MS("Блестяще, Эйнштейн отдыхает! 🧠","Отлично! Физика тебя любит ⚛️","Неплохо! Физика это путь, а не пункт назначения 🚀");
@@ -435,10 +742,22 @@ const ACTS={
   coffee:["☕ Кофе и мармелад",startCoffee],
   stars:["🌌 Созвездие",startStars],
   nails:["💅 Маникюр",startNails],
-  boxing:["🥊 Боксёрская груша",startBoxing],
-  banoffee:["🍌 Собери банофи",startBanoffee]
+  boxing:["🥊 Боксёрская комбинация",startBoxing],
+  banoffee:["🍌 Собери банофи",startBanoffee],
+  berries:["🫐 Сбор ягод",startBerries],
+  laser:["🔦 Настрой лазер",startLaser],
+  cipher:["🔐 Расшифруй фразу",startCipher],
+  wordle:["🔤 Wordle по-французски",startWordle],
+  lc:["⚡ Опыт: электрическая цепь",()=>startLab("circuit")],
+  lp:["🕰️ Опыт: маятник",()=>startLab("pend")],
+  lj:["🏹 Опыт: бросок под углом",()=>startLab("proj")],
+  li:["⛰️ Опыт: наклонная плоскость",()=>startLab("inc")],
+  ls:["🌀 Опыт: пружина",()=>startLab("spr")],
+  lw:["🌊 Опыт: волны и биения",()=>startLab("wav")],
+  club:["💘 Клуб романтики",startClub],
+  mind:["🧠 Плюрибус: угадай мысль",startMind]
 };
-const PLAN={"2026-11-29":["game","phys"],"2026-11-30":["bouquet","nails"],"2026-12-01":["french"],"2026-12-02":["travel","banoffee"],"2026-12-03":["culture","boxing"],"2026-12-04":["coffee"],"2026-12-05":["stars"]};
+const PLAN={"2026-11-29":["game","phys"],"2026-11-30":["bouquet","nails","lp","club"],"2026-12-01":["french","wordle","boxing","lc","club"],"2026-12-02":["travel","banoffee","lj","club"],"2026-12-03":["culture","cipher","li","club"],"2026-12-04":["coffee","berries","ls","club","mind"],"2026-12-05":["laser","stars","lw","club"]};
 const today=new URLSearchParams(location.search).get("date")||new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
 (PLAN[today]||["game","phys"]).forEach(k=>{const b=document.createElement("button");b.className="btn";b.textContent=ACTS[k][0];b.onclick=ACTS[k][1];$("btns").appendChild(b)});
 
