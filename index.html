@@ -567,11 +567,11 @@ function startWordle(){
   const R={x:0,y:1,g:2},msg=m=>$("wm").innerHTML=m;
   function render(){
     $("wg").innerHTML=Array.from({length:6},(_,i)=>{const gs=rows[i]||(i===rows.length?cur:""),sc=rows[i]?wscore(rows[i],w):null;return '<div class="wr">'+Array.from({length:5},(_,j)=>'<div class="wt '+(sc?sc[j]:"")+'">'+(gs[j]||"")+'</div>').join("")+'</div>'}).join("");
-    $("wk").innerHTML=["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,ri)=>'<div class="wr">'+(ri===2?'<button class="wkb" data-k="ENTER">⏎</button>':"")+r.split("").map(l=>'<button class="wkb '+(keys[l]||"")+'" data-k="'+l+'">'+l+'</button>').join("")+(ri===2?'<button class="wkb" data-k="B">⌫</button>':"")+'</div>').join("");
+    $("wk").innerHTML=["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,ri)=>'<div class="wr">'+(ri===2?'<button class="wkb" data-k="ENTER">⏎</button>':"")+r.split("").map(l=>'<button class="wkb '+(keys[l]||"")+'" data-k="'+l+'">'+l+'</button>').join("")+(ri===2?'<button class="wkb" data-k="BACK">⌫</button>':"")+'</div>').join("");
   }
   function press(k){
     if(over)return;
-    if(k==="B")cur=cur.slice(0,-1);
+    if(k==="BACK")cur=cur.slice(0,-1);
     else if(k==="ENTER"){
       if(cur.length<5){msg("Нужно 5 букв");return}
       const sc=wscore(cur,w);rows.push(cur);
@@ -586,7 +586,7 @@ function startWordle(){
   const init=()=>{w=pick(Object.keys(WD));rows=[];cur="";over=false;keys={};msg("");render()};
   $("wk").onclick=e=>{const k=e.target.dataset.k;if(k)press(k)};
   $("we").onclick=()=>press("ENTER");$("wn").onclick=init;
-  wkd=e=>{const k=e.key;if(k==="Enter")press("ENTER");else if(k==="Backspace")press("B");else if(/^[a-zA-Z]$/.test(k))press(k.toUpperCase())};
+  wkd=e=>{const k=e.key;if(k==="Enter")press("ENTER");else if(k==="Backspace")press("BACK");else if(/^[a-zA-Z]$/.test(k))press(k.toUpperCase())};
   init();
 }
 // ===== Физическая лаборатория =====
