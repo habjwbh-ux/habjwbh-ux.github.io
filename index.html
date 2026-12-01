@@ -97,6 +97,7 @@ body{touch-action:pan-y}
 .wt.g{background:#2e9e5b;border-color:#2e9e5b}.wt.y{background:#c9a227;border-color:#c9a227}.wt.x{background:#555;border-color:#555}
 #wk .wkb{flex:1;min-width:0;padding:11px 0;border-radius:6px;border:0;background:rgba(255,255,255,.25);color:#fff;font:600 14px system-ui;cursor:pointer}
 #wk .wkb.g{background:#2e9e5b}#wk .wkb.y{background:#c9a227}#wk .wkb.x{background:#444}
+#gw,#gw *,.gi,.p,.btn,.opt,.chip,.star,.wkb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -284,7 +285,7 @@ const card=h=>'<div class="card">'+h+'</div>';
 
 // ===== Мини-игра: лови подарки =====
 let G=null,best=0;
-function stopGame(){if(G){cancelAnimationFrame(G.raf);clearInterval(G.iv);clearInterval(G.sp);G=null}}
+function stopGame(){if(G){cancelAnimationFrame(G.raf);clearInterval(G.iv);clearInterval(G.sp);clearInterval(G.iv2);G=null}}
 function startGame(){
   stopGame();openOv("game");
   $("mbox").innerHTML='<div id="gw"><div id="hud">🎁 <b id="sc">0</b> &nbsp; ⏱ <b id="tm">40</b></div><div id="gh">Двигай корзину пальцем: лови подарки и цветы 🌸 (они дают 3 очка), обходи бомбы 💣</div><div id="bk">🧺</div></div>';
@@ -567,12 +568,12 @@ function startWordle(){
   const R={x:0,y:1,g:2},msg=m=>$("wm").innerHTML=m;
   function render(){
     $("wg").innerHTML=Array.from({length:6},(_,i)=>{const gs=rows[i]||(i===rows.length?cur:""),sc=rows[i]?wscore(rows[i],w):null;return '<div class="wr">'+Array.from({length:5},(_,j)=>'<div class="wt '+(sc?sc[j]:"")+'">'+(gs[j]||"")+'</div>').join("")+'</div>'}).join("");
-    $("wk").innerHTML=["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,ri)=>'<div class="wr">'+(ri===2?'<button class="wkb" data-k="ENTER">⏎</button>':"")+r.split("").map(l=>'<button class="wkb '+(keys[l]||"")+'" data-k="'+l+'">'+l+'</button>').join("")+(ri===2?'<button class="wkb" data-k="BACK">⌫</button>':"")+'</div>').join("");
+    $("wk").innerHTML=["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,ri)=>'<div class="wr">'+(ri===2?'<button class="wkb" data-k="E">⏎</button>':"")+r.split("").map(l=>'<button class="wkb '+(keys[l]||"")+'" data-k="'+l+'">'+l+'</button>').join("")+(ri===2?'<button class="wkb" data-k="B">⌫</button>':"")+'</div>').join("");
   }
   function press(k){
     if(over)return;
-    if(k==="BACK")cur=cur.slice(0,-1);
-    else if(k==="ENTER"){
+    if(k==="B")cur=cur.slice(0,-1);
+    else if(k==="E"){
       if(cur.length<5){msg("Нужно 5 букв");return}
       const sc=wscore(cur,w);rows.push(cur);
       sc.forEach((s,j)=>{const l=cur[j];if(!keys[l]||R[s]>R[keys[l]])keys[l]=s});
@@ -585,8 +586,8 @@ function startWordle(){
   }
   const init=()=>{w=pick(Object.keys(WD));rows=[];cur="";over=false;keys={};msg("");render()};
   $("wk").onclick=e=>{const k=e.target.dataset.k;if(k)press(k)};
-  $("we").onclick=()=>press("ENTER");$("wn").onclick=init;
-  wkd=e=>{const k=e.key;if(k==="Enter")press("ENTER");else if(k==="Backspace")press("BACK");else if(/^[a-zA-Z]$/.test(k))press(k.toUpperCase())};
+  $("we").onclick=()=>press("E");$("wn").onclick=init;
+  wkd=e=>{const k=e.key;if(k==="Enter")press("E");else if(k==="Backspace")press("B");else if(/^[a-zA-Z]$/.test(k))press(k.toUpperCase())};
   init();
 }
 // ===== Физическая лаборатория =====
@@ -844,6 +845,105 @@ function startTaxi(){
   document.querySelectorAll(".dp").forEach(b=>b.onpointerdown=e=>{e.preventDefault();move(b.dataset.d.split(",").map(Number))});
   txk=move;msg("Сначала забери пассажира 🧍");draw();
 }
+// ===== Рисовалка: нарисуй бобра =====
+function startDraw(){
+  stopGame();openOv("");
+  const COL=["#000000","#8b5a2b","#c68b59","#ff6f9f","#4dc3ff","#4cd964","#ffd43b","#ff4d4d","#ffffff"];
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Рисовалка 🎨</h3><p style="margin:2px 0 8px">Задание: нарисуй бобра 🦫</p><canvas id="dc" width="320" height="320" style="width:100%;background:#fff;border-radius:12px;touch-action:none"></canvas><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+COL.map(c=>'<button class="dcl" data-c="'+c+'" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:'+c+';cursor:pointer"></button>').join("")+'</div><div style="font-size:14px">Толщина <input type="range" id="dsz" min="2" max="24" value="6" style="width:60%;vertical-align:middle"></div><div style="margin-top:8px"><button class="btn" id="dclr">Очистить</button> <button class="btn" id="ddn">Готово ✅</button> <button class="btn" id="dsv">Скачать</button></div><p id="dm" style="margin:8px 0 0"></p>');
+  const cv=$("dc"),x=cv.getContext("2d");let col="#000000",on=false,lx=0,ly=0;
+  const clear=()=>{x.fillStyle="#fff";x.fillRect(0,0,320,320)};clear();
+  x.lineCap="round";x.lineJoin="round";
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*320/r.height]};
+  cv.onpointerdown=e=>{on=true;[lx,ly]=pt(e);x.strokeStyle=col;x.lineWidth=+$("dsz").value;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+.01,ly);x.stroke();cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!on)return;const[a,b]=pt(e);x.strokeStyle=col;x.lineWidth=+$("dsz").value;x.beginPath();x.moveTo(lx,ly);x.lineTo(a,b);x.stroke();lx=a;ly=b};
+  cv.onpointerup=cv.onpointercancel=()=>{on=false};
+  document.querySelectorAll(".dcl").forEach(b=>b.onclick=()=>col=b.dataset.c);
+  $("dclr").onclick=clear;
+  $("ddn").onclick=()=>$("dm").textContent="Какой бобёр! 🦫 Плотина построена, тебе 5 от "+GRADER+" ⭐";
+  $("dsv").onclick=()=>{const a=document.createElement("a");a.download="bobr.png";a.href=cv.toDataURL("image/png");a.click()};
+}
+// ===== Чёрные коты в подвале Политеха =====
+function startCats(){
+  stopGame();openOv("game");
+  const W=innerWidth,H=innerHeight,N=7,T=60;
+  $("mbox").innerHTML='<div id="gw" style="background:linear-gradient(#3b3b4f,#23232f);--x:50vw;--y:50vh"><div id="hud" style="z-index:5">🐈‍⬛ <b id="cf">0</b>/'+N+' &nbsp; ⏱ <b id="tm">'+T+'</b></div><div id="gh" style="z-index:5;top:20%">Подвал Политеха. Води пальцем с фонариком и находи чёрных котов 🐈‍⬛ Нажимай на кота, когда увидишь его</div><div style="position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle 95px at var(--x) var(--y),rgba(0,0,0,0) 0%,rgba(0,0,0,.95) 100%)"></div></div>';
+  const gw=$("gw"),g=G={raf:0,iv:0,sp:0};let found=0,t=T,over=false;
+  const mv=e=>{gw.style.setProperty("--x",e.clientX+"px");gw.style.setProperty("--y",e.clientY+"px")};
+  gw.addEventListener("pointermove",mv);gw.addEventListener("pointerdown",mv);
+  setTimeout(()=>{const h=$("gh");if(h)h.style.opacity=0},4000);
+  const spot=()=>[rnd(10,W-50),rnd(90,H-80)];
+  const D=["📦","🧰","🕸️","🔧","🪣","🛢️","🧯","🕷️","🦇","🪑","🔌","🧱"];
+  const cats=[],dec=[];
+  for(let i=0;i<28;i++){const d=document.createElement("div"),p=spot();d.className="gi";d.textContent=pick(D);d.style.cssText="left:"+p[0]+"px;top:"+p[1]+"px;z-index:2;font-size:34px";gw.appendChild(d);dec.push(d)}
+  for(let i=0;i<N;i++){const d=document.createElement("div"),p=spot();d.className="gi";d.textContent="🐈‍⬛";d.style.cssText="left:"+p[0]+"px;top:"+p[1]+"px;z-index:2;font-size:38px";gw.appendChild(d);cats.push({el:d,f:false})}
+  const dist=(e,el)=>{const r=el.getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))};
+  gw.addEventListener("pointerdown",e=>{
+    if(over)return;
+    let best=null,bd=1e9;
+    cats.forEach(c=>{if(c.f)return;const d=dist(e,c.el);if(d<bd){bd=d;best=c}});
+    if(best&&bd<46){best.f=true;best.el.textContent="😺";best.el.style.zIndex=4;found++;$("cf").textContent=found;if(found===N)end(true);return}
+    let dn=1e9;dec.forEach(d=>{dn=Math.min(dn,dist(e,d))});
+    if(dn<34){const s=add("Это не кот 🙈","say",{left:Math.max(8,e.clientX-40)+"px",top:(e.clientY-30)+"px",zIndex:6});gw.appendChild(s);setTimeout(()=>s.remove(),1000)}
+  });
+  gw.addEventListener("contextmenu",e=>e.preventDefault());
+  function end(win){
+    over=true;stopGame();
+    $("mbox").innerHTML=card('<div style="font-size:40px">'+(win?"🐈‍⬛":"⏰")+'</div><h3 style="margin:6px 0">'+(win?"Все коты найдены!":"Время вышло")+'</h3><p>'+(win?"Ты нашла всех "+N+" чёрных котов. Привидение Барбарис впечатлено, а вахтёрша выдала тебе пропуск 🎟️":"Найдено котов: "+found+" из "+N+". Остальные ушли гулять по подвалу.")+'</p><button class="btn" id="again">Ещё раз</button> <button class="btn" id="cl">Закрыть</button>');
+    $("again").onclick=startCats;$("cl").onclick=closeOv;
+  }
+  g.iv=setInterval(()=>{if(over)return;t--;const e=$("tm");if(e)e.textContent=t;if(t<=0)end(false)},1000);
+}
+// ===== Из физика-экспериментатора в бизнесвумен =====
+function startBiz(){
+  stopGame();openOv("");
+  const RK=[[0,"Физик-экспериментатор 🔬"],[150,"Руководитель лаборатории 🧪"],[800,"Автор патента 📜"],[3000,"Основательница стартапа 🚀"],[10000,"Бизнесвумен 💼"]],GOAL=10000;
+  const UP=[["Лазерная указка","🔦","+1 за клик",15,1.5,"c",1],["Лаборант Барбарис","👻","+1 в секунду",50,1.3,"s",1],["Грант","📄","+5 в секунду",250,1.3,"s",5],["Патент","📜","+25 в секунду",1200,1.3,"s",25],["Стартап","🚀","+120 в секунду",6000,1.3,"s",120]];
+  let money=0,total=0,per=1,sec=0,over=false;const cnt=UP.map(()=>0);
+  const cost=i=>Math.ceil(UP[i][3]*Math.pow(UP[i][4],cnt[i]));
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">От физика до бизнесвумен 💼</h3><small>Проводи эксперименты, покупай улучшения и дорасти до бизнесвумен (цель: 10 000 💰 за всё время).</small><p id="bk" style="margin:10px 0 4px;font-size:17px;font-weight:700"></p><div style="background:rgba(255,255,255,.2);border-radius:8px;height:10px;overflow:hidden"><div id="bb" style="height:10px;background:#ffd43b;width:0"></div></div><p style="margin:8px 0;font-size:18px">💰 <b id="bmn">0</b> · <span id="bps"></span></p><button class="btn" id="bz" style="width:100%;font-size:20px;padding:14px">🔬 Провести эксперимент</button><div id="bu" style="margin-top:10px"></div>');
+  $("bu").innerHTML=UP.map((u,i)=>'<button class="opt" data-i="'+i+'"></button>').join("");
+  const refresh=()=>{
+    let rk=RK[0][1];RK.forEach(r=>{if(total>=r[0])rk=r[1]});
+    $("bk").textContent=rk;$("bb").style.width=Math.min(100,total/GOAL*100)+"%";
+    $("bmn").textContent=Math.floor(money);$("bps").textContent="за клик +"+per+" · в секунду +"+sec;
+    document.querySelectorAll("#bu .opt").forEach(b=>{const i=+b.dataset.i,c=cost(i);b.textContent=UP[i][1]+" "+UP[i][0]+" ("+UP[i][2]+") — "+c+" 💰, куплено: "+cnt[i];b.disabled=money<c;b.style.opacity=money<c?.5:1});
+    if(!over&&total>=GOAL){over=true;stopGame();
+      $("mbox").innerHTML=card('<div style="font-size:40px">💼</div><h3 style="margin:6px 0">Ты стала бизнесвумен!</h3><p>От лаборатории до собственной компании: эксперименты, патенты и стартап позади. Тебе 5 от '+GRADER+' ⭐</p><button class="btn" id="again">Начать заново</button> <button class="btn" id="cl">Закрыть</button>');
+      $("again").onclick=startBiz;$("cl").onclick=closeOv}
+  };
+  $("bz").onpointerdown=()=>{money+=per;total+=per;refresh()};
+  document.querySelectorAll("#bu .opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=cost(i);if(money<c)return;money-=c;cnt[i]++;if(UP[i][5]==="c")per+=UP[i][6];else sec+=UP[i][6];refresh()});
+  const g=G={raf:0,iv:0,sp:0};g.iv=setInterval(()=>{money+=sec;total+=sec;refresh()},1000);
+  refresh();
+}
+// ===== Моя кондитерская =====
+function startBakery(){
+  stopGame();openOv("");
+  const D=[["🍰","Банофи",50,2000],["🧁","Капкейк",30,1400],["🍩","Пончик",25,1200],["🍪","Печенье",15,900],["🍬","Мармелад",10,700]];
+  let stock=D.map(()=>0),baking=D.map(()=>false),money=0,t=60,cust=[],uid=0,over=false;
+  $("mbox").innerHTML=card('<h3 style="margin:0 0 4px">Моя кондитерская 🧁</h3><small>Нажми на десерт на полке, чтобы испечь его. Потом нажми на покупателя, который его хочет, чтобы продать.</small><div style="display:flex;justify-content:space-between;margin:8px 0;font-size:17px"><span>💰 <b id="bm">0</b></span><span>⏱ <b id="bt">60</b></span></div><div id="bc" style="display:flex;gap:8px;min-height:84px;flex-wrap:wrap"></div><p id="bmsg" style="min-height:22px;margin:6px 0"></p><div id="bsh" style="display:flex;gap:6px"></div>');
+  const msg=m=>{const e=$("bmsg");if(e)e.textContent=m};
+  const shelf=()=>{$("bsh").innerHTML=D.map((d,i)=>'<button class="opt" data-i="'+i+'" style="flex:1;margin:0;padding:8px 2px;text-align:center;font-size:24px">'+d[0]+'<div style="font-size:12px">'+(baking[i]?"🔥":"×"+stock[i])+'</div><div style="font-size:11px;opacity:.8">'+d[2]+' ₽</div></button>').join("");
+    document.querySelectorAll("#bsh .opt").forEach(b=>b.onpointerdown=e=>{e.preventDefault();const i=+b.dataset.i;if(baking[i]||stock[i]>=5||over)return;baking[i]=true;shelf();setTimeout(()=>{baking[i]=false;stock[i]++;if(!over)shelf()},D[i][3])})};
+  const people=()=>{$("bc").innerHTML=cust.map(c=>'<div class="opt" data-u="'+c.id+'" style="width:76px;margin:0;padding:6px;text-align:center"><div style="font-size:26px">🙂'+D[c.w][0]+'</div><div style="height:5px;background:rgba(255,255,255,.25);border-radius:3px"><div style="height:5px;border-radius:3px;background:'+(c.p/c.m>.4?"#4cd964":"#ff4d4d")+';width:'+Math.max(0,c.p/c.m*100)+'%"></div></div></div>').join("");
+    document.querySelectorAll("#bc .opt").forEach(b=>b.onpointerdown=e=>{e.preventDefault();const k=cust.findIndex(c=>c.id==+b.dataset.u);if(k<0||over)return;const c=cust[k];
+      if(stock[c.w]>0){stock[c.w]--;money+=D[c.w][2];cust.splice(k,1);$("bm").textContent=money;msg("+"+D[c.w][2]+" ₽ 💸");shelf();people()}
+      else msg("Нет в наличии: «"+D[c.w][1]+"». Испеки его на полке!")})};
+  const g=G={raf:0,iv:0,sp:0};
+  const spawn=()=>{if(cust.length<4){const w=Math.random()<.25?0:Math.floor(Math.random()*D.length),m=Math.random()*3+8;cust.push({id:++uid,w,p:m,m});people()}};
+  g.sp=setInterval(()=>{if(!over)spawn()},3200);
+  g.iv=setInterval(()=>{
+    if(over)return;
+    cust.forEach(c=>c.p-=.5);const n=cust.length;cust=cust.filter(c=>c.p>0);if(cust.length<n)msg("Покупатель ушёл без десерта 😔");
+    people();
+  },500);
+  const g2=setInterval(()=>{if(over){clearInterval(g2);return}t--;const e=$("bt");if(e)e.textContent=t;
+    if(t<=0){over=true;clearInterval(g2);stopGame();const st=money>=350?"⭐⭐⭐":money>=200?"⭐⭐":"⭐";
+      $("mbox").innerHTML=card('<div style="font-size:40px">🧁</div><h3 style="margin:6px 0">Смена закончена!</h3><p style="font-size:20px">Выручка: <b>'+money+' ₽</b> '+st+'</p><p>'+(money>=350?"Лучшая кондитерская города! Тебе 5 от "+GRADER+" ⭐":money>=200?"Хороший день, покупатели довольны!":"Неплохо для начала, попробуй ещё раз!")+'</p><button class="btn" id="again">Ещё смена</button> <button class="btn" id="cl">Закрыть</button>');
+      $("again").onclick=startBakery;$("cl").onclick=closeOv}},1000);
+  G.iv2=g2;
+  shelf();people();spawn();
+}
 // ===== Расписание активностей по дням (по Москве) =====
 const physMsg=MS("Блестяще, Эйнштейн отдыхает! 🧠","Отлично! Физика тебя любит ⚛️","Неплохо! Физика это путь, а не пункт назначения 🚀");
 const ACTS={
@@ -871,9 +971,13 @@ const ACTS={
   club:["💘 Клуб романтики",startClub],
   mind:["🧠 Плюрибус: угадай мысль",startMind],
   tarot:["🔮 Расклад таро",startTarot],
-  taxi:["🚕 Такси до Политеха",startTaxi]
+  taxi:["🚕 Такси до Политеха",startTaxi],
+  draw:["🎨 Рисовалка: нарисуй бобра",startDraw],
+  cats:["🐈‍⬛ Чёрные коты в подвале Политеха",startCats],
+  biz:["💼 От физика до бизнесвумен",startBiz],
+  bakery:["🧁 Моя кондитерская",startBakery]
 };
-const PLAN={"2026-11-29":["game","phys"],"2026-11-30":["bouquet","nails","lp","club"],"2026-12-01":["french","wordle","boxing","lc","club"],"2026-12-02":["travel","banoffee","lj","taxi","club"],"2026-12-03":["culture","cipher","li","club"],"2026-12-04":["coffee","berries","ls","club","mind"],"2026-12-05":["laser","stars","lw","club"]};
+const PLAN={"2026-11-29":["game","phys"],"2026-11-30":["bouquet","nails","lp","club"],"2026-12-01":["french","wordle","boxing","lc","club"],"2026-12-02":["travel","banoffee","lj","taxi","club"],"2026-12-03":["culture","cipher","li","cats","club"],"2026-12-04":["coffee","berries","ls","bakery","club","mind"],"2026-12-05":["laser","stars","lw","draw","biz","club"]};
 const today=new URLSearchParams(location.search).get("date")||new Date(Date.now()+3*3600e3).toISOString().slice(0,10);
 (PLAN[today]||["game","phys"]).concat(["tarot"]).forEach(k=>{const b=document.createElement("button");b.className="btn";b.textContent=ACTS[k][0];b.onclick=ACTS[k][1];$("btns").appendChild(b)});
 
