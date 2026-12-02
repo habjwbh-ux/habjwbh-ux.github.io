@@ -105,7 +105,8 @@ body{touch-action:pan-y}
 <button id="mus" title="Музыка">🎵</button>
 <main><div>
   <div id="wait">
-    <h1>До дня рождения осталось</h1>
+    <h1 id="h1t">До дня рождения осталось</h1>
+    <p id="lab" style="display:none;margin:-8px 0 14px;font-size:clamp(16px,4vw,20px)"></p>
     <div id="t"></div>
     <div id="msg"></div>
     <div id="btns"></div>
@@ -128,6 +129,8 @@ body{touch-action:pan-y}
 const NAME = "";                        // имя подруги, например "Аня" (можно оставить пустым)
 const GRADER = "ИС";                   // от кого оценка за опыты
 const TARGET = new Date("2026-12-06T00:00:00+03:00");
+const AFTER = new Date("2026-12-07T00:00:00+03:00");   // с этого момента показывается страница «день рождения позади»
+const NEXT = new Date("2027-12-06T00:00:00+03:00");    // следующий день рождения
 const FINAL_FILE = "final_music.mp3"; // музыка для дня рождения; если файла нет, играет «Happy Birthday»
 const MUSIC_FILE = "music.mp3";         // положи рядом с index.html; если файла нет, играет встроенная мелодия
 const LETTER = "Дорогая ______!\n\nЗдесь будет моё письмо для тебя. Пока тут заглушка, а настоящий текст я напишу позже: тёплый, длинный и только для тебя.\n\n______________________________\n______________________________\n\nС любовью, ______";
@@ -1011,22 +1014,36 @@ const today=new URLSearchParams(location.search).get("date")||new Date(Date.now(
 (PLAN[today]||["game","phys"]).concat(["tarot"]).forEach(k=>{const b=document.createElement("button");b.className="btn";b.textContent=ACTS[k][0];b.onclick=ACTS[k][1];$("btns").appendChild(b)});
 
 
-const params = new URLSearchParams(location.search);   // проверка: ?after=1 или ?day=3
-if (params.has("after")) startBirthday();
-else {
-  const mskDay = Math.floor((Date.now() + 3*3600e3) / 864e5);
-  const idx = params.has("day") ? +params.get("day") : mskDay;
-  run(scenes[((idx % scenes.length) + scenes.length) % scenes.length]);
-  const pad = n => String(n).padStart(2,"0");
+const params = new URLSearchParams(location.search);   // проверка: ?after=1 (день рождения), ?later=1 (после праздника), ?day=3, ?date=2026-12-02
+const phase = params.has("later") ? "later" : params.has("after") ? "bday" : Date.now() >= AFTER ? "later" : Date.now() >= TARGET ? "bday" : "wait";
+const pad = n => String(n).padStart(2,"0");
+function countdown(to, reloadAtZero){
   const tick = () => {
-    const ms = TARGET - Date.now();
-    if (ms <= 0) { location.reload(); return; }
+    let ms = to - Date.now();
+    if (ms <= 0) { if (reloadAtZero) { location.reload(); return; } ms = 0; }
     const s = Math.floor(ms/1000);
     const parts = [["дней",Math.floor(s/86400)],["часов",Math.floor(s%86400/3600)],["минут",Math.floor(s%3600/60)],["секунд",s%60]];
     $("t").innerHTML = parts.map(([l,v]) => '<div class="box"><b>'+pad(v)+'</b><small>'+l+'</small></div>').join("");
   };
   tick(); setInterval(tick, 1000);
-  if (Date.now() >= TARGET) startBirthday();
+}
+function startLater(){
+  birthday = true;
+  run({bg:"linear-gradient(160deg,#1f3b4d,#4b6cb7,#f2c4ce)", mode:"fall", e:["🌸","🍃","✨","🌷","🕊️"], msg:"Впереди новые планы, котики и кофе ☕"});
+  $("h1t").textContent = "День рождения позади, но жизнь продолжается 🌿";
+  $("lab").style.display = "block"; $("lab").textContent = "До следующего дня рождения осталось";
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = ACTS.tarot[0]; b.onclick = ACTS.tarot[1];
+  $("btns").replaceChildren(b);
+  document.title = "Жизнь продолжается 🌿";
+  countdown(NEXT, false);
+}
+if (phase === "bday") { startBirthday(); setInterval(() => { if (Date.now() >= AFTER) location.reload(); }, 30000); }
+else if (phase === "later") startLater();
+else {
+  const mskDay = Math.floor((Date.now() + 3*3600e3) / 864e5);
+  const idx = params.has("day") ? +params.get("day") : mskDay;
+  run(scenes[((idx % scenes.length) + scenes.length) % scenes.length]);
+  countdown(TARGET, true);
 }
 preloadMusic();
 </script>
