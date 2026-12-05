@@ -1027,14 +1027,50 @@ function countdown(to, reloadAtZero){
   };
   tick(); setInterval(tick, 1000);
 }
+// ===== Пиксельные фигуры на чёрном фоне (страница после дня рождения) =====
+const PXC={".":null,r:"#ff4d6d",p:"#ff8fb1",q:"#ff6f9f",o:"#ff9f1c",y:"#ffd43b",g:"#4cd964",b:"#4dc3ff",v:"#c98cff",w:"#ffffff",n:"#a0652d",t:"#d9a066",k:"#444444",s:"#bbbbbb"};
+const mkSpr=f=>Array.from({length:16},(_,y)=>Array.from({length:16},(_,x)=>f(x,y)).join(""));
+const SPR=[
+["Кот",["................",".oo..........oo.",".opo........opo.",".oppo......oppo.",".oooooooooooooo.",".oooooooooooooo.",".ooggooooooggoo.",".ookkooooookkoo.",".oooooooppooooo.","ssooooooooooooss",".oooooookkooooo.","..oooooooooooo..","...oooooooooo...","................","................","................"]],
+["Сердце",["................","..rrrr....rrrr..",".rpprrr..rrrrrr.","rrrrrrrrrrrrrrrr","rrrrrrrrrrrrrrrr","rrrrrrrrrrrrrrrr","rrrrrrrrrrrrrrrr",".rrrrrrrrrrrrrr.","..rrrrrrrrrrrr..","...rrrrrrrrrr...","....rrrrrrrr....",".....rrrrrr.....","......rrrr......",".......rr.......","................","................"]],
+["Кофе",["................",".....s...s......","......s...s.....",".....s...s......","................","..nnnnnnnnnn....","..wwwwwwwwwwwww.","..wwwwwwwwww..ww","..wwwwwwwwww..ww","..wwwwwwwwwwwww.","...wwwwwwww.....","....wwwwww......","..tttttttttttt..","................","................","................"]],
+["Лодка",["................",".......nr.......",".......nrr......",".......nrrr.....",".......nrrrr....",".......nrrrrr...",".......nrrrrrr..",".......nrrrrrrr.",".......nrrrrrrrr",".......n........","..nnnnnnnnnnnn..","...nnnnnnnnnn...","....nnnnnnnn....","bbbbbbbbbbbbbbbb","..bb..bb..bb..bb","................"]],
+["Ракета",["................",".......ww.......","......wwww......","......wwww......",".....wwwwww.....",".....wwbbww.....",".....wbbbbw.....",".....wwbbww.....",".....wwwwww.....","....rwwwwwwr....","...rrwwwwwwrr...","...rr.wwww.rr...",".......oo.......","......oyyo......",".......oo.......","................"]],
+["Звезда",["................",".......yy.......",".......yy.......","......yyyy......","......yyyy......","yyyyyyyyyyyyyyyy",".yyyyyyyyyyyyyy.","..yyyyyyyyyyyy..","...yyyyyyyyyy...","....yyyyyyyy....","....yyyyyyyy....","...yyyy..yyyy...","...yyy....yyy...","..yyy......yyy..","................","................"]],
+["Торт",["................",".......y........",".......o........",".......w........",".......w........","..wwwwwwwwwwww..","..pppppppppppp..","..pppppppppppp..","..wwwwwwwwwwww..","..nnnnnnnnnnnn..","..nnnnnnnnnnnn..","..nnnnnnnnnnnn..",".tttttttttttttt.","................","................","................"]],
+["Цветок",mkSpr((x,y)=>{const dx=x-7.5,dy=y-6,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),R=5.6+1.6*Math.cos(5*a);if(r<1.8)return"y";if(r<R&&y<13)return r<4?"q":"p";if(x>=7&&x<=8&&y>=11)return"g";if(y===13&&(x===6||x===9))return"g";return"."})]
+];
+function pixelShow(){
+  const cv=document.createElement("canvas");cv.id="px";cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.65;pointer-events:none";
+  document.body.insertBefore(cv,document.body.firstChild);
+  const c=cv.getContext("2d"),fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();addEventListener("resize",fit);
+  const order=SPR.map((_,i)=>i).sort(()=>Math.random()-.5);let n=0,st="draw",list=[],i=0,hold=0,px=10,ox=0,oy=0;
+  const start=()=>{
+    const S=SPR[order[n%order.length]][1];list=[];
+    S.forEach((row,y)=>row.split("").forEach((ch,x)=>{if(PXC[ch])list.push({x,y,c:PXC[ch]})}));
+    list.sort(()=>Math.random()-.5);
+    px=Math.floor(Math.min(cv.width*.9,cv.height*.7)/16);ox=Math.floor((cv.width-16*px)/2);oy=Math.floor((cv.height-16*px)/2);
+    c.clearRect(0,0,cv.width,cv.height);st="draw";i=0;
+  };
+  start();
+  (function loop(){
+    const k=Math.max(1,Math.ceil(list.length/150));
+    if(st==="draw"){for(let j=0;j<k&&i<list.length;j++,i++){const p=list[i];c.fillStyle=p.c;c.fillRect(ox+p.x*px,oy+p.y*px,px-1,px-1)}if(i>=list.length){st="hold";hold=0}}
+    else if(st==="hold"){if(++hold>180){st="erase";i=0;list.sort(()=>Math.random()-.5)}}
+    else{for(let j=0;j<k*2&&i<list.length;j++,i++){const p=list[i];c.clearRect(ox+p.x*px,oy+p.y*px,px,px)}if(i>=list.length){n++;start()}}
+    requestAnimationFrame(loop);
+  })();
+}
 function startLater(){
   birthday = true;
-  run({bg:"linear-gradient(160deg,#1f3b4d,#4b6cb7,#f2c4ce)", mode:"fall", e:["🌸","🍃","✨","🌷","🕊️"], msg:"Впереди новые планы, котики и кофе ☕"});
+  document.body.style.background = "#000";
+  addPets();
+  $("msg").textContent = "Впереди новые планы, котики и кофе ☕";
   $("h1t").textContent = "День рождения позади, но жизнь продолжается 🌿";
   $("lab").style.display = "block"; $("lab").textContent = "До следующего дня рождения осталось";
-  const b = document.createElement("button"); b.className = "btn"; b.textContent = ACTS.tarot[0]; b.onclick = ACTS.tarot[1];
-  $("btns").replaceChildren(b);
+  $("btns").replaceChildren();
   document.title = "Жизнь продолжается 🌿";
+  pixelShow();
   countdown(NEXT, false);
 }
 if (phase === "bday") { startBirthday(); setInterval(() => { if (Date.now() >= AFTER) location.reload(); }, 30000); }
